@@ -9,7 +9,7 @@ import pytest
 import weewx.defaults
 
 sys.path.insert(0, str(Path('Wetterkiek/bin').resolve()))
-from user.wetterkiek import Publication, diagnostic, encode
+from user.wetterkiek import Publication, diagnostic, encode, rain_coverage
 from user.wetterkiek_data import Model
 from user import wetterkiek_weather as weather
 from station import START, records
@@ -65,6 +65,19 @@ def test_publish(tmp_path):
     assert (two.root/two.index['years']['2024']['url']).exists()
     rebuilt.collect(set(), time.time()+8*86400)
     assert not (two.root/two.index['years']['2024']['url']).exists()
+
+
+def test_rain_coverage():
+    rows = [dict(t=START+i*60, seconds=60, v={'rain': 0}) for i in range(1, 1001)]
+    assert rain_coverage(rows, START) is None
+    rows[40]['v'] = {}  # Ein archiviertes Intervall ohne Regenwert.
+    assert rain_coverage(rows[:100], START) == dict(percent=99, seconds=60, missing=1, warning=False)
+    assert rain_coverage(rows[:99], START)['warning']
+    del rows[50:53]  # Außerdem drei fehlende Archivzeilen.
+    assert rain_coverage(rows, START) == dict(percent=99.6, seconds=240, missing=4, warning=False)
+    # Bei einem Taktwechsel über einer Lücke ist die Anzahl nicht rekonstruierbar.
+    rows[50].update(seconds=120)
+    assert rain_coverage(rows[:51], START)['missing'] is None
 
 
 def test_minute(tmp_path):

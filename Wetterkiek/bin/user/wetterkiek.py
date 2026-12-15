@@ -32,6 +32,35 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()[:20]
 
 
+def rain_coverage(rows, start):
+    """Nur die verstrichene Zeit des Archivtages zählt, einschließlich echter Nullwerte."""
+    cursor = start
+    missing = uncovered = 0
+    previous = None
+    countable = True
+    for row in rows:
+        end, step = row['t'], row['seconds']
+        begin = max(start, end - step)
+        if begin > cursor:
+            gap = begin - cursor
+            uncovered += gap
+            if step > 0 and gap % step == 0 and previous in (None, step):
+                missing += gap // step
+            else:
+                # Bei wechselndem Takt ist nur die Dauer der Lücke sicher.
+                countable = False
+        if row['v'].get('rain') is None:
+            uncovered += end - max(begin, cursor)
+            missing += 1
+        cursor, previous = end, step
+    if not uncovered:
+        return None
+    elapsed = cursor - start
+    return dict(warning=uncovered * 100 > elapsed, seconds=uncovered,
+                missing=missing if countable else None,
+                percent=(elapsed - uncovered) * 10000 // elapsed / 100)
+
+
 def write(path, data):
     if path.is_file() and path.read_bytes() == data:
         return
@@ -111,7 +140,8 @@ class Publication:
             url = self.store(year + '.json', encode(days))
             self.archive_changed |= url != years.get(year, {}).get('url')
             years[year] = dict(url=url, months=months, fields=sorted(fields))
-        return today
+        # Nur im HTML ergänzen, nicht in den unveränderlichen Jahresdateien.
+        return dict(today, rainCoverage=rain_coverage(details, today['start']))
 
     def recent(self, db, model, today, diagnostics):
         """Stabile Stundenpfade, geteilte Zeitachse, Diagnose getrennt laden."""
@@ -380,8 +410,12 @@ class WetterkiekGenerator(CheetahGenerator):
             label = data['names'][field]
             if field == 'rain':
                 label += ' ' + self.text['today']
-                if rain and (data['today']['gap'] and rain['n'] < rows[-1]['t'] - data['today']['start']):
-                    label += ' · ' + self.text['partial']
+                coverage = data['today']['rainCoverage']
+                if coverage and coverage['warning']:
+                    percent = f"{coverage['percent']:g}"
+                    if data['lang'] == 'de':
+                        percent = percent.replace('.', ',')
+                    label += f" · ⚠ {percent} % {self.text['coverage']}"
             fallback.append(f'<div class="card">{escape(label)}<strong class="unit">{value} '
                             f'<small>{escape(data["units"][field])}</small></strong></div>')
         return template.substitute(

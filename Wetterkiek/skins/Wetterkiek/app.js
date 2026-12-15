@@ -120,6 +120,16 @@ function spark(field) {
   return `<svg class="spark" viewBox="0 0 74 32" aria-hidden="true" style="color:var(--tone)">
     <path d="${path(values)}" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>`
 }
+function rainDetails({ percent, missing, seconds }) {
+  const gap =
+    missing == null
+      ? `${T.missingTime}: ${axisNumber(seconds / 60)} min`
+      : `${missing} ${missing === 1 ? T.missingInterval : T.missingIntervals}`
+  return `<div id="rain-details" hidden>
+    <strong>${station.names.rain} ${T.today}</strong> · ${axisNumber(percent)} % ${T.coverage} · ${gap}
+  </div>`
+}
+
 function dashboard() {
   const w = station.weather,
     v = last.v,
@@ -137,17 +147,12 @@ function dashboard() {
         : trend > v.barometer
           ? T.falling
           : T.steady
-  const incomplete = today.rain && today.rain.n < last.t - station.today.start
+  const coverage = station.today.rainCoverage
   const cards = [
     ['windSpeed', v.windSpeed, `${compass(v.windDir)} · ${T.names[6]} ${fmt('windGust', v.windGust)}`, 'sea'],
     ['outHumidity', v.outHumidity, T.outside, 'blue'],
     ['barometer', v.barometer, pressure, 'sea'],
-    [
-      'rain',
-      today.rain?.total,
-      `${T.rate} ${unit('rainRate', v.rainRate)}${incomplete ? ' · ' + T.partial : ''}`,
-      'blue',
-    ],
+    ['rain', today.rain?.total, `${T.rate} ${unit('rainRate', v.rainRate)}`, 'blue'],
   ]
   if (station.fields.includes('radiation'))
     cards.push([
@@ -166,14 +171,25 @@ function dashboard() {
     <span class="dew">${icon('drop')}${T.names[1]} ${unit('dewpoint', v.dewpoint)}</span></div>
     <span class="condition">${condition}</span></div></section>
     <div class="cards">${cards
-      .map(
-        ([field, value, sub, tone]) =>
-          `<button class="card" data-field="${field}" style="--tone:var(--${tone})">
-        <span class="cap">${icon(symbols[field])}${station.names[field]}</span>
-        <span class="unit">${fmt(field, value)}<small>${station.units[field]}${field === 'rain' ? ' ' + T.today : ''}</small></span>
-        <span class="sub">${sub}</span>${spark(field)}</button>`,
-      )
-      .join('')}</div>${almanac()}`
+      .map(([field, value, sub, tone]) => {
+        const attrs = `class="card" data-field="${field}" style="--tone:var(--${tone})"`
+        const name = `${icon(symbols[field])}${station.names[field]}`
+        const reading = `<span class="unit">${fmt(field, value)}<small>${station.units[field]}${field === 'rain' ? ' ' + T.today : ''}</small></span>
+          <span class="sub">${sub}</span>${spark(field)}`
+        if (field !== 'rain' || !coverage)
+          return `<button ${attrs}><span class="cap">${name}</span>${reading}</button>`
+        const label = coverage.warning ? T.rainWarning : T.rainCoverage
+        return `<div ${attrs}>
+          <div class="rain-heading">
+            <button class="cap" data-rain-history aria-describedby="rain-reading">${name}</button>
+            <button class="rain-info${coverage.warning ? ' warning' : ''}" aria-expanded="false"
+              aria-controls="rain-details" aria-label="${label}" title="${label}">
+              ${icon(coverage.warning ? 'warning' : 'info')}
+            </button>
+          </div>
+          <div id="rain-reading">${reading}</div></div>`
+      })
+      .join('')}</div>${coverage ? rainDetails(coverage) : ''}${almanac()}`
 }
 
 let view = 0,
@@ -621,6 +637,12 @@ $('#page').addEventListener('click', (e) => {
   if (!button || button.closest('form')) return
   const d = button.dataset,
     h = historyState
+  if (button.matches('.rain-info')) {
+    const details = $('#rain-details')
+    details.hidden = !details.hidden
+    button.setAttribute('aria-expanded', String(!details.hidden))
+    return
+  }
   if ('share' in d) return copyView(button)
   if ('diagReset' in d || 'diagRetry' in d) {
     diagnosticZoom = null
@@ -630,9 +652,10 @@ $('#page').addEventListener('click', (e) => {
     chooseDay(d.day)
     return
   }
-  if (d.view != null || d.field) {
-    view = d.field ? 1 : Number(d.view)
-    if (view === 1) h.field = d.field || ''
+  const field = 'rainHistory' in d ? 'rain' : d.field
+  if (d.view != null || field) {
+    view = field ? 1 : Number(d.view)
+    if (view === 1) h.field = field || ''
     if (view === 0 && h.period === 4) {
       h.period = 0
       h.fixed = null

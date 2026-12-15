@@ -559,6 +559,43 @@ main {
 .card:hover {
   border-color: var(--accent);
 }
+.rain-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.rain-heading .cap::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.rain-info {
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  width: 32px;
+  height: 32px;
+  margin: -6px -8px -6px 0;
+  border-radius: 50%;
+}
+.rain-info .icon {
+  width: 16px;
+  height: 16px;
+}
+.rain-info.warning {
+  color: var(--amber);
+}
+.rain-info:hover,
+.rain-info[aria-expanded='true'] {
+  background: var(--soft);
+}
+#rain-details {
+  margin: -4px 0 14px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
 .cap {
   gap: 8px;
   color: var(--muted);
@@ -1383,6 +1420,9 @@ footer {
   }
 }
 @container (max-width:380px) {
+  .rain-heading .cap {
+    gap: 4px;
+  }
   .wrap {
     width: calc(100% - 20px);
   }

@@ -8,6 +8,10 @@ Oben steht die **Zeit der letzten Archivmessung** in Stationszeit. Wird der Date
 
 Das Wetterbild zeigt Temperatur, Tagesmaximum, Tagesminimum und Taupunkt. Klick oder Tipp auf eine Messkachel öffnet den passenden Verlauf. Die Zahl in der Regenkachel ist die **Summe des laufenden Archivtages**. Die kleinen Balken dahinter sind dagegen 24 Stundenwerte rückwärts ab der jüngsten Messung. Eine kurze Linie bedeutet trocken, eine leere Stunde bedeutet fehlende Messungen.
 
+Bei Lücken in der heutigen Niederschlagsmessung erscheint rechts neben „Niederschlag“ ein **Infosymbol**. Erst bei **weniger als 99 %** Datenabdeckung wird daraus ein Warnsymbol. Tippe auf das Symbol, um Abdeckung und Zahl der fehlenden Messintervalle einzublenden. Ein weiterer Tipp schließt die Details. Bei einem Taktwechsel kann statt der Anzahl die fehlende Zeit angezeigt werden.
+
+Die Abdeckung bezieht sich auf die Zeit von Mitternacht bis zur letzten Archivmessung in Stationszeit. Gemessene 0 mm zählen als gültig. Fehlende Regenwerte werden nicht ergänzt; die angezeigte Tagessumme kann daher zu niedrig sein. Die 99-%-Schwelle gilt nur für die Regenkachel.
+
 Der Almanach zeigt Sonnenaufgang, Sonnenuntergang, Tageslänge, Mondphase und beleuchteten Anteil. Die Position auf dem Sonnenbogen bezieht sich auf die letzte Messung.
 
 ### Stationsdiagnose

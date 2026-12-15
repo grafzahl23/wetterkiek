@@ -380,6 +380,33 @@ async function touchAndSensors(browser) {
     return render()
   })
   assert.equal(await page.locator('.card').count(), 4)
+  const setCoverage = (percent, missing, warning) =>
+    page.evaluate(
+      (coverage) => {
+        station.today.rainCoverage = coverage
+        return render()
+      },
+      { percent, missing, warning },
+    )
+  await setCoverage(99.6, 4, false)
+  assert.equal(await page.locator('.rain-info.warning').count(), 0)
+  await page.tap('.rain-info')
+  assert.match(
+    await page.locator('#rain-details').innerText(),
+    /99,6 % Datenabdeckung · 4 fehlende Messintervalle/,
+  )
+  await page.locator('.rain-info').press('Enter')
+  assert(await page.locator('#rain-details').isHidden())
+  await setCoverage(98, 1, true)
+  await page.tap('.rain-info.warning')
+  assert.match(
+    await page.locator('#rain-details').innerText(),
+    /98 % Datenabdeckung · 1 fehlendes Messintervall/,
+  )
+  // Die Schaltfläche für den Verlauf überspannt die Kachel, auch den Zahlenwert.
+  const reading = await page.locator('[data-field=rain] .unit').boundingBox()
+  await page.touchscreen.tap(reading.x + 10, reading.y + reading.height / 2)
+  assert.equal(await page.inputValue('#metric'), 'rain')
   await page.close()
 }
 async function linksAndDates(browser) {

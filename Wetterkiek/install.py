@@ -7,7 +7,7 @@ def loader():
     if int(weewx.__version__.split('.')[0]) < 5:
         raise weewx.UnsupportedFeature("Wetterkiek benötigt WeeWX 5")
     return ExtensionInstaller(
-        name='Wetterkiek', version='1.2.0', description='Wetterkiek – Wetter und Klima für WeeWX',
+        name='Wetterkiek', version='1.2.1', description='Wetterkiek – Wetter und Klima für WeeWX',
         author='grafzahl23', author_email='',
         config={'StdReport': {'WetterkiekReport': {
             'skin': 'Wetterkiek', 'enable': 'true', 'HTML_ROOT': 'wetterkiek',

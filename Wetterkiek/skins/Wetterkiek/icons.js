@@ -1,4 +1,6 @@
 const paths = {
+  info: 'M12 2a10 10 0 1 1 0 20 10 10 0 1 1 0-20M12 11v6M12 7v.5',
+  warning: 'M10.3 4a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3Z M12 9v5M12 17v.5',
   thermometer: 'M9 13V5a3 3 0 0 1 6 0v8a5 5 0 1 1-6 0M12 9v9m-1 0h2',
   compass: 'M12 2a10 10 0 1 1 0 20 10 10 0 1 1 0-20M17 7l-3 7-7 3 3-7Z',
   Übersicht: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',

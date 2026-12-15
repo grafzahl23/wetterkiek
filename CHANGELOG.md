@@ -1,5 +1,9 @@
 # Versionshinweise
 
+## 1.2.1 · 15. Dezember 2026
+
+Die Regenkachel warnt erst unter 99 % Datenabdeckung. Bei kleineren Lücken erscheint ein neutrales Infosymbol. Ein Tipp auf das Symbol zeigt die Abdeckung seit Mitternacht und die fehlenden Messintervalle. Die Tagessumme umfasst weiterhin ausschließlich gemessenen Niederschlag.
+
 ## 1.2.0 · 15. Dezember 2026
 
 Erste öffentliche Version von Wetterkiek für WeeWX 5.
