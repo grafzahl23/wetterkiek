@@ -1,0 +1,13 @@
+.station*/
+.tools/
+.venv/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+*.zip
+*.sha256
+*.sdb*
+node_modules/
+.DS_Store
+weewx.conf*
+public_html/

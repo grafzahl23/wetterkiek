@@ -1,0 +1,522 @@
+'use strict'
+
+function compass(degrees) {
+  return degrees == null ? '–' : T.directions[Math.round(degrees / 22.5) % 16]
+}
+
+const groups = {
+  outTemp: ['outTemp', 'dewpoint'],
+  windSpeed: ['windSpeed', 'windGust', 'windDir'],
+  rain: ['rain', 'rainRate'],
+  barometer: ['barometer'],
+  outHumidity: ['outHumidity'],
+  radiation: ['radiation'],
+  UV: ['UV'],
+  rxCheckPercent: ['rxCheckPercent'],
+  supplyVoltage: ['supplyVoltage', 'referenceVoltage'],
+  referenceVoltage: ['referenceVoltage'],
+}
+const symbols = {
+  outTemp: 'thermometer',
+  windSpeed: 'wind',
+  rain: 'rain',
+  barometer: 'pressure',
+  outHumidity: 'drop',
+  radiation: 'sun',
+  UV: 'sun',
+  rxCheckPercent: 'compass',
+  supplyVoltage: 'sun',
+  referenceVoltage: 'sun',
+}
+const chartGroup = (field) => Object.keys(groups).find((key) => groups[key].includes(field))
+const chartName = (key) =>
+  ['outTemp', 'windSpeed'].includes(key)
+    ? groups[key]
+        .slice(0, 2)
+        .map((k) => station.names[k])
+        .join(' & ')
+    : station.names[key]
+const showValue = (key, v) =>
+  key === 'windDir' && v != null ? `${compass(v)} · ${unit(key, v)}` : unit(key, v)
+
+function statistics(field, series) {
+  const s = combine(field, series.points)
+  if (s.value == null) return `<p class="note">${field === 'windDir' && s.n ? T.noDirection : T.empty}</p>`
+  const items = peak(field)
+    ? [[T.high, s.max, s.high]]
+    : field === 'rain'
+      ? [
+          [T.sum, s.total],
+          [
+            T.maximumRate,
+            combine('rainRate', series.points).value,
+            combine('rainRate', series.points).high,
+            'rainRate',
+          ],
+        ]
+      : field === 'windDir'
+        ? [[T.mean, s.value]]
+        : [
+            [T.low, s.min, s.low],
+            [T.mean, s.value],
+            [T.high, s.max, s.high],
+          ]
+  return `<div class="stats" style="--columns:${items.length}">${items
+    .map(
+      ([label, value, stamp, key = field]) =>
+        `<div><span class="sub">${label}${key !== chartGroup(key) && key !== 'rainRate' ? `<span>${station.names[key]}</span>` : ''}</span>
+     <strong>${showValue(key, value)}</strong>${stamp ? `<small>${timeLabel(stamp)}</small>` : ''}</div>`,
+    )
+    .join('')}</div>
+     ${series.partial || s.partial ? `<span class="note">${T.partial}</span>` : ''}`
+}
+
+function chartCard(key, series, detail) {
+  const [a, b] = groups[key],
+    wind = key === 'windSpeed',
+    rain = key === 'rain'
+  const heading = key === 'supplyVoltage' ? T.power : chartName(key)
+  const legend = rain
+    ? `<span><i class="block"></i>${T.amount} (${station.units.rain})</span>
+    <span><i class="rate-key"></i>${series.short ? T.names[8] : T.maximumRate} (${station.units.rainRate})</span>`
+    : `<span><i></i>${station.names[a]}</span>${b ? `<span><i class="dash"></i>${station.names[b]}</span>` : ''}
+    ${station.units[a]}${wind ? `<span class="direction-key" title="${T.arrows}"><svg viewBox="-8 -10 16 20" aria-hidden="true"><path d="M0 -9L6 7L0 4L-6 7Z" fill="var(--sea)"/></svg>${station.names.windDir}</span>` : ''}`
+  return `<section class="panel ${wind ? 'wind-chart' : ''}">
+    <div class="row"><h2 class="chart-title">${icon(symbols[key])}${esc(heading)}</h2>
+    <div class="chart-key">${legend}</div></div>
+    <div class="graph" tabindex="0" data-chart="${key}" aria-label="${esc(heading)}, ${T.keys}. ${T.zoomKeys}"></div>
+    ${wind ? `<p class="wind-explainer">${icon('compass')}${T.arrows}</p>` : ''}
+    ${detail ? statistics(detail, series) : ''}</section>`
+}
+
+// Ein gemeinsamer Wertezeiger für alle Reihen; Auswahl bleibt unabhängig von der Achsendichte.
+function cursor(el, series, points, x, describe, selected) {
+  const tip = document.createElement('div')
+  tip.className = 'tip'
+  tip.hidden = true
+  tip.innerHTML = `<div aria-live="polite"></div><div class="pin-actions">
+    <button aria-label="${T.earlier}">‹</button><button aria-label="${T.later}">›</button>
+    <button aria-label="${T.clear}">×</button></div><div class="year-coverage"></div>`
+  el.append(tip)
+  const [prev, next, close] = tip.querySelectorAll('button')
+  const svg = el.querySelector('svg')
+  const overlay = d3.select(svg).append('g').attr('class', 'cursor')
+  const bottom = svg.viewBox.baseVal.height - 29
+  let k = Number(el.dataset.pin ?? points.length - 1)
+  let drag, anchor
+  const pinned = () => el.dataset.pin != null
+  const nearest = (e) => {
+    const box = svg.getBoundingClientRect()
+    return d3.bisector(x).center(points, ((e.clientX - box.left) * el.clientWidth) / box.width)
+  }
+  function show(i) {
+    k = Math.max(0, Math.min(points.length - 1, i))
+    if (pinned()) el.dataset.pin = k
+    const p = points[k]
+    overlay.selectAll('*').remove()
+    overlay
+      .append('line')
+      .attr('x1', x(p))
+      .attr('x2', x(p))
+      .attr('y1', 12)
+      .attr('y2', bottom)
+      .attr('stroke', 'var(--muted)')
+      .attr('stroke-dasharray', '3 3')
+    selected(overlay, p)
+    tip.hidden = false
+    tip.classList.toggle('pinned', pinned())
+    prev.disabled = !k
+    next.disabled = k === points.length - 1
+    tip.firstElementChild.innerHTML = describe(p)
+      .map((text) => `<span>${esc(text)}</span>`)
+      .join('')
+    if (pinned()) {
+      if (p.p.entries && !series.ref) {
+        tip.lastElementChild.innerHTML =
+          `<b>${T.coverage}</b>` +
+          p.p.entries
+            .map((s) => {
+              const percent = axisNumber(Math.floor(s.coverage * 10000) / 100)
+              const included = p.p.b.used.includes(s)
+              return `<span>${esc(s.year)}: ${percent} % · ${included ? T.used : T.skipped}</span>`
+            })
+            .join('')
+      }
+      tip.style.left = tip.style.top = ''
+      return
+    }
+    positionTip(x(p))
+  }
+  function positionTip(at) {
+    const pad = tip.offsetWidth / 2
+    tip.style.left = `${Math.max(pad, Math.min(el.clientWidth - pad, at))}px`
+    tip.style.top = `${Math.max(tip.offsetHeight - 10, 52)}px`
+  }
+  function hide() {
+    tip.hidden = true
+    overlay.selectAll('*').remove()
+  }
+  function clear() {
+    delete el.dataset.pin
+    drag = anchor = null
+    hide()
+  }
+  function pin(i) {
+    el.dataset.pin = i
+    show(i)
+  }
+  function shade(a, b) {
+    hide()
+    const label = ({ p }) =>
+      p.time
+        ? `${shortDate(p.time)} ${p.time.slice(11, 16)}`
+        : p.key
+          ? dateLabel(p.key)
+          : (p.label ?? T.empty)
+    tip.classList.remove('pinned')
+    tip.firstElementChild.textContent = `${label(points[Math.min(a, b)])} – ${label(points[Math.max(a, b)])}`
+    tip.hidden = false
+    positionTip((x(points[a]) + x(points[b])) / 2)
+    overlay
+      .append('rect')
+      .attr('x', Math.min(x(points[a]), x(points[b])))
+      .attr('y', 12)
+      .attr('height', bottom - 12)
+      .attr('width', Math.abs(x(points[a]) - x(points[b])))
+      .attr('fill', 'var(--sea)')
+      .attr('fill-opacity', 0.2)
+      .attr('stroke', 'var(--sea)')
+  }
+  function zoom(a, b) {
+    const range = points.slice(Math.min(a, b), Math.max(a, b) + 1)
+    const valid = series.short ? range.filter((d) => d.p.time) : range
+    if (valid.length < 2) {
+      pin(b)
+      return
+    }
+    zoomChart(el, series, valid[0].p, valid.at(-1).p)
+  }
+  prev.onclick = () => pin(k - 1)
+  next.onclick = () => pin(k + 1)
+  close.onclick = () => {
+    el.focus({ preventScroll: true })
+    clear()
+  }
+  el.onpointerdown = (e) => {
+    if (!e.isPrimary || e.button !== 0 || tip.contains(e.target)) return
+    anchor = null
+    drag = { id: e.pointerId, start: nearest(e), x: e.clientX }
+    el.setPointerCapture(e.pointerId)
+    if (!pinned()) show(drag.start)
+  }
+  el.onpointermove = (e) => {
+    if (drag && drag.id === e.pointerId) {
+      if (Math.abs(e.clientX - drag.x) >= 8) shade(drag.start, nearest(e))
+    } else if (!pinned() && anchor == null && e.pointerType === 'mouse') show(nearest(e))
+  }
+  el.onpointerup = (e) => {
+    if (drag?.id !== e.pointerId) return
+    const { start, x } = drag
+    drag = null
+    const end = nearest(e)
+    if (Math.abs(e.clientX - x) >= 8 && start !== end) zoom(start, end)
+    else if (pinned() && k === end) clear()
+    else pin(end)
+  }
+  el.onpointercancel = el.onlostpointercapture = (e) => {
+    if (drag?.id !== e.pointerId) return
+    drag = null
+    if (pinned()) show(k)
+    else hide()
+  }
+  el.onfocus = () => {
+    if (!drag && !pinned() && el.matches(':focus-visible')) show(k)
+  }
+  el.onpointerleave = el.onblur = () => {
+    if (!pinned() && !drag && anchor == null) hide()
+  }
+  el.onkeydown = (e) => {
+    if (e.key === 'Escape') {
+      clear()
+      return
+    }
+    if (e.target !== el) return
+    const dest = { ArrowLeft: k - 1, ArrowRight: k + 1, Home: 0, End: points.length - 1 }[e.key]
+    if (dest !== undefined) {
+      e.preventDefault()
+      if (e.shiftKey) {
+        anchor ??= k
+        k = Math.max(0, Math.min(points.length - 1, dest))
+        shade(anchor, k)
+      } else {
+        anchor = null
+        show(dest)
+      }
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      if (anchor != null) zoom(anchor, k)
+      else if (pinned()) clear()
+      else pin(k)
+      anchor = null
+    }
+  }
+  if (pinned()) show(k)
+}
+
+function arrow(layer, x, y, angle, highlight = false) {
+  if (angle == null) return
+  const group = layer.append('g').attr('transform', `translate(${x} ${y})`)
+  if (highlight) group.append('circle').attr('r', 12).attr('fill', 'var(--card)').attr('stroke', 'var(--sea)')
+  group
+    .append('path')
+    .attr('d', 'M0 -9L6 7L0 4L-6 7Z')
+    .attr('fill', 'var(--sea)')
+    .attr('transform', `rotate(${angle})`)
+}
+
+function draw(el, series) {
+  const key = el.dataset.chart,
+    cmp = key === 'comparison',
+    field = cmp ? series.field : key
+  const rain = key === 'rain',
+    wind = key === 'windSpeed',
+    points = series.points
+  const width = el.clientWidth
+  if (!width) return
+  const arrows = wind ? (width > 720 ? 54 : 31) : 0
+  const height =
+    Number(getComputedStyle(el).getPropertyValue('--paired-height')) ||
+    (width < 500 ? 194 : width > 760 ? 248 : 205) + arrows
+  const left = field === 'barometer' ? 50 : 40,
+    right = rain ? 44 : 20,
+    bottom = 29 + arrows
+  const span = width - left - right
+  const [a, b] = cmp ? [] : groups[key]
+  const items = points.map((p, i) => ({
+    p,
+    i,
+    x: series.from != null ? p.t : i,
+    a: cmp ? p.a.value : p.v[a],
+    b: cmp ? p.b.value : p.v[b],
+  }))
+  const numbers = items.flatMap((d) => [d.a, rain ? null : d.b]).filter(Number.isFinite)
+  if (!numbers.length && !items.some((d) => d.b != null)) {
+    el.innerHTML = `<p class="note">${T.empty}</p>`
+    return
+  }
+  const [lo = 0, hi = 0] = d3.extent(numbers)
+  const y = d3
+    .scaleLinear()
+    .domain([rain ? 0 : cmp ? Math.min(lo, 0) : lo === hi ? lo - 1 : lo, cmp ? Math.max(hi, 0) : hi])
+    .nice(4)
+  if (y.domain()[0] === y.domain()[1]) y.domain([0, 1])
+  const rate = d3
+    .scaleLinear()
+    .domain([0, d3.max(items, (d) => d.b) || 1])
+    .nice(4)
+    .range(y.domain())
+  const step = series.from != null ? (series.to - series.from) / Math.max(1, items.length - 1) || 1 : 1
+  const padX = rain || cmp || items.length === 1 ? step * 0.5 : 0
+  const minX = (series.from ?? 0) - padX,
+    maxX = (series.to ?? items.length - 1) + padX
+  const px = d3.scaleLinear([minX, maxX], [left, width - right])
+  const x = (d) => px(d.x)
+  const withDates = series.short && series.to - series.from > 86400
+  const spacing = withDates ? 91 : 54
+  const tickStep = Math.max(1, Math.ceil(items.length / Math.max(2, Math.floor(span / spacing))))
+  let prevTick = -Infinity
+  const ticks = items.filter((d) => {
+    if (d.i % tickStep || (series.short && !d.p.time) || x(d) - prevTick < spacing - 5) return false
+    prevTick = x(d)
+    return true
+  })
+  const labels = new Map(
+    ticks.map(({ p, x }) => [
+      x,
+      cmp
+        ? series.month
+          ? p.index
+          : p.label.slice(0, 3)
+        : p.time
+          ? !withDates
+            ? p.time.slice(11, 16)
+            : shortDate(p.time) + ' ' + p.time.slice(11, 16)
+          : shortDate(p.key),
+    ]),
+  )
+  const accent = 'var(--accent)',
+    blue = 'var(--blue)',
+    sea = 'var(--sea)'
+  const marks = [
+    Plot.ruleY(y.ticks(4), { stroke: 'var(--line)', strokeDasharray: '4 4' }),
+    Plot.axisY({
+      ticks: y.ticks(4),
+      tickSize: 0,
+      tickPadding: 8,
+      tickFormat: (n) => axisNumber(n) + (field === 'outTemp' ? '°' : ''),
+    }),
+    Plot.axisX({
+      ticks: [...labels.keys()].filter((n) => !withDates || width - px(n) >= 38),
+      tickSize: 0,
+      tickPadding: bottom - 17,
+      tickFormat: (n) => labels.get(n),
+    }),
+  ]
+  const line = (k, color, dash = null, values = items) =>
+    Plot.lineY(values, { x: 'x', y: k, stroke: color, strokeWidth: dash ? 2.4 : 2.8, strokeDasharray: dash })
+  const bars = (k, color, offset, size) =>
+    Plot.rectY(
+      items.filter((d) => d[k] != null && (!rain || d[k] > 0)),
+      {
+        x1: (d) => d.x + (offset - size / 2) * step,
+        x2: (d) => d.x + (offset + size / 2) * step,
+        y1: 0,
+        y2: k,
+        fill: color,
+        rx: rain ? 0 : 2,
+        ...(rain && span / items.length < 3 ? { stroke: color, strokeWidth: 1.6 } : {}),
+      },
+    )
+  if (cmp) {
+    marks.push(Plot.ruleY([0], { stroke: 'var(--muted)' }))
+    if (series.ref) {
+      marks.push(bars('a', accent, -0.19, 0.33), bars('b', blue, 0.19, 0.33))
+      marks.push(
+        Plot.dot(
+          items.filter((d) => d.b != null),
+          { x: (d) => d.x + 0.19, y: 'b', r: 2.5, symbol: 'square', fill: blue },
+        ),
+      )
+    } else {
+      marks.push(
+        bars('a', accent, 0, 0.62),
+        line('b', 'var(--amber)', '6 4'),
+        Plot.dot(items, {
+          x: 'x',
+          y: 'b',
+          r: 4,
+          fill: (d) => (d.p.b.partial ? 'var(--card)' : 'var(--amber)'),
+          stroke: (d) => (d.p.b.partial ? 'var(--amber)' : 'var(--card)'),
+          strokeWidth: 1.8,
+        }),
+      )
+    }
+  } else if (rain) {
+    const rates = items.map((d) => ({ ...d, b: d.b == null ? null : rate(d.b) }))
+    marks.push(
+      bars('a', blue, 0, 0.65),
+      line('b', sea, null, rates),
+      Plot.dot(
+        rates.filter((d) => d.b > 0 && span / items.length > 2),
+        { x: 'x', y: 'b', r: 3, fill: sea, stroke: 'var(--card)' },
+      ),
+      Plot.axisY({
+        anchor: 'right',
+        ticks: rate.ticks(4).map((n) => rate(n)),
+        tickSize: 0,
+        tickPadding: 7,
+        color: sea,
+        tickFormat: (n) => axisNumber(rate.invert(n)),
+      }),
+    )
+  } else {
+    const gradient = 'fill-' + key
+    marks.push(
+      Plot.areaY(items, { x: 'x', y1: y.domain()[0], y2: 'a', fill: `url(#${gradient})` }),
+      line('a', accent),
+      Plot.dot(items.slice(-1), { x: 'x', y: 'a', fill: accent, stroke: 'var(--card)', r: 5 }),
+    )
+    if (b) marks.push(line('b', blue, '7 5'))
+    if (items.length === 1 && b) marks.push(Plot.dot(items, { x: 'x', y: 'b', fill: blue, r: 4 }))
+  }
+  const svg = Plot.plot({
+    width,
+    height,
+    marginTop: 14,
+    marginLeft: left,
+    marginRight: right,
+    marginBottom: bottom,
+    x: { domain: [minX, maxX], axis: null, label: null },
+    y: { domain: y.domain(), axis: null, label: null },
+    marks,
+    style: { background: 'transparent', color: 'var(--muted)', fontFamily: 'inherit', fontSize: '11.5px' },
+  })
+  el.replaceChildren(svg)
+  const layer = d3.select(svg)
+  layer.selectAll('text').attr('font-family', 'Manrope, system-ui, sans-serif')
+  const grad = layer
+    .append('defs')
+    .append('linearGradient')
+    .attr('id', 'fill-' + key)
+    .attr('x2', 0)
+    .attr('y2', 1)
+  for (const [offset, opacity] of [
+    [0, 0.19],
+    [1, 0.02],
+  ])
+    grad.append('stop').attr('offset', offset).attr('stop-color', accent).attr('stop-opacity', opacity)
+  const arrowY = height - bottom + 20
+  if (wind) {
+    let prev = Infinity
+    for (const d of [...items].reverse()) {
+      if (prev - x(d) < 35 || d.p.v.windDir == null) continue
+      arrow(layer, x(d), arrowY, d.p.v.windDir)
+      if (width > 720)
+        layer
+          .append('text')
+          .attr('x', x(d))
+          .attr('y', arrowY + 21)
+          .attr('text-anchor', 'middle')
+          .attr('fill', 'currentColor')
+          .text(compass(d.p.v.windDir))
+      prev = x(d)
+    }
+  }
+  cursor(
+    el,
+    series,
+    items,
+    x,
+    ({ p }) => {
+      if (cmp) {
+        const label = (title, s) =>
+          `${title}: ${showValue(field, s.value)}${s.partial && s.value != null ? ' · ' + T.partial : ''}${s.stamp ? ' · ' + timeLabel(s.stamp) : ''}`
+        return [
+          p.label,
+          label(series.year, p.a),
+          label(series.ref || T.archive, p.b),
+          ...(!series.ref ? [`${p.b.n} ${p.b.n === 1 ? T.oneYear : T.years}`] : []),
+        ]
+      }
+      const result = [p.time ? timeLabel(p.time) : p.key ? dateLabel(p.key) : T.empty]
+      if (p.gap && !p.stats) return [...result, T.empty]
+      for (const f of groups[key]) {
+        const name = f === 'rainRate' && !series.short ? T.maximumRate : station.names[f]
+        const partial = p.stats && (p.gap || p.stats[f]?.n !== p.stop - p.start)
+        result.push(`${name}: ${showValue(f, p.v[f])}${partial && p.v[f] != null ? ' · ' + T.partial : ''}`)
+      }
+      return result
+    },
+    (g, d) => {
+      const vertical = y.copy().range([height - bottom, 14])
+      const dot = (v, color, dx) => {
+        if (v == null) return
+        g.append('circle')
+          .attr('cx', px(d.x + dx))
+          .attr('cy', vertical(v))
+          .attr('r', 5)
+          .attr('fill', color)
+          .attr('stroke', 'var(--card)')
+          .attr('stroke-width', 2)
+      }
+      const offset = cmp && series.ref ? 0.19 : 0
+      dot(d.a, rain ? blue : accent, -offset)
+      dot(
+        rain && d.b != null ? rate(d.b) : d.b,
+        rain ? sea : cmp && !series.ref ? 'var(--amber)' : blue,
+        offset,
+      )
+      if (wind) arrow(g, x(d), arrowY, d.p.v.windDir, true)
+    },
+  )
+}

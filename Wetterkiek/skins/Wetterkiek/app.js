@@ -1,0 +1,722 @@
+'use strict'
+const station = JSON.parse(document.getElementById('weather-data').textContent)
+const T = station.text
+const $ = (selector) => document.querySelector(selector)
+const main = $('main')
+const all = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('')
+const esc = (s) =>
+  String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
+const lang = station.lang === 'de' ? 'de-DE' : 'en-GB'
+const diagnostics = ['rxCheckPercent', 'txBatteryStatus', 'supplyVoltage', 'referenceVoltage']
+Object.assign(station.names, {
+  rxCheckPercent: T.signal,
+  txBatteryStatus: T.battery,
+  supplyVoltage: station.meteostick ? T.capacitor : T.supply,
+  referenceVoltage: station.meteostick ? T.cell : T.referenceV,
+})
+Object.assign(station.units, { rxCheckPercent: '%', supplyVoltage: 'V', referenceVoltage: 'V' })
+Object.assign(station.digits, {
+  rxCheckPercent: 0,
+  txBatteryStatus: 0,
+  supplyVoltage: 2,
+  referenceVoltage: 2,
+})
+const valueFormat = Object.fromEntries(
+  [...station.fields, ...diagnostics].map((key) => {
+    const digits = station.digits[key]
+    return [
+      key,
+      new Intl.NumberFormat(lang, {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+        useGrouping: false,
+      }),
+    ]
+  }),
+)
+const axisFormat = new Intl.NumberFormat(lang, { maximumFractionDigits: 4, useGrouping: false })
+const axisNumber = (n) => axisFormat.format(n)
+const fmt = (key, v) => (v == null ? '–' : valueFormat[key].format(v))
+const unit = (key, v) =>
+  v == null ? '–' : `${fmt(key, v)}${key === 'windDir' ? '' : ' '}${station.units[key]}`.trim()
+const dateLabel = (s, options = { dateStyle: 'medium' }) =>
+  new Date(s.slice(0, 10) + 'T12:00Z').toLocaleDateString(lang, { ...options, timeZone: 'UTC' })
+const shortDate = (s) => dateLabel(s, { month: '2-digit', day: '2-digit' })
+const timeLabel = (s) => `${dateLabel(s)} · ${s.slice(11, 16)} ${s.slice(19)}`
+const last = station.rows.at(-1)
+const viewIcons = ['Übersicht', 'Verlauf', 'Vergleich', 'Kalender', 'Klimaberichte']
+const overview = ['outTemp', 'windSpeed', 'rain', 'barometer']
+const heading = (page, subtitle) =>
+  `<div class="title"><div><h1>${T.views[page]}</h1><p>${esc(subtitle)}</p></div></div>`
+const select = (id, choices, selected, title) =>
+  `<select id="${id}" aria-label="${esc(title)}">${choices
+    .map(
+      ([value, name]) =>
+        `<option value="${esc(value)}"${String(selected) === String(value) ? ' selected' : ''}>${esc(name)}</option>`,
+    )
+    .join('')}</select>`
+const metrics = station.fields.map((key) => [key, station.names[key]])
+const yearOptions = (years) => years.map((y) => [y, y])
+const locationTitle = (title) => [title, station.location].filter(Boolean).join(' · ')
+
+function almanac() {
+  const s = station.astro
+  const duration = s.rise && s.sunset ? Math.round((s.sunset - s.rise) / 60) : null
+  const pos = duration ? (last.t - s.rise) / (s.sunset - s.rise) : -1
+  const solarIcon = (down) => `<svg class="horizon" viewBox="0 0 32 32" aria-hidden="true">
+    <path d="M7 22a9 9 0 0 1 18 0" fill="#ffbf52" opacity=".8"/>
+    <path d="M3 22h26M7 27h18M5 10l3 3m19-3-3 3M2 17l2 1m26-1-2 1" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="${down ? 'M16 2v9m-4-4 4 4 4-4' : 'M16 11V2m-4 4 4-4 4 4'}" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`
+  const moon =
+    s.light == null
+      ? ''
+      : `<svg viewBox="0 0 40 40" class="moon" aria-hidden="true">
+    <circle cx="20" cy="20" r="18" fill="#293d5d"/>
+    <path transform="rotate(${s.phase > 4 ? 180 : 0} 20 20)" d="M20 2a18 18 0 0 1 0 36A${18 * Math.abs(1 - (2 * s.light) / 100)} 18 0 0 ${s.light > 50 ? 1 : 0} 20 2" fill="#ffdf92"/>
+  </svg>`
+  const clock = (t) => (t ? t + ' ' + T.clock : '–')
+  return `<section class="almanac panel" aria-label="${T.astro}">
+    <h2>${T.astro}</h2>
+    <div class="astro">${solarIcon(false)}<div>${T.rise}<strong>${clock(s.riseTime)}</strong></div></div>
+    <div class="daylight">${
+      duration
+        ? `<svg viewBox="0 0 230 37" aria-hidden="true">
+      <path d="M5 32Q115 -17 225 32" fill="none" stroke="var(--amber)" stroke-dasharray="3 4" stroke-width="1.6"/>
+      <path d="M3 32H227" stroke="var(--muted)" opacity=".55"/>
+      ${pos >= 0 && pos <= 1 ? `<circle cx="${5 + 220 * pos}" cy="${32 - 98 * pos * (1 - pos)}" r="6" fill="#f3a43e" stroke="var(--card)" stroke-width="2"/>` : ''}
+    </svg>`
+        : ''
+    }<span>${T.duration} · ${duration ? `${Math.floor(duration / 60)} h ${duration % 60} min` : '–'}</span></div>
+    <div class="astro">${solarIcon(true)}<div>${T.sunset}<strong>${clock(s.sunsetTime)}</strong></div></div>
+    <div class="astro lunar">${moon}<div>${T.moon}${s.light == null ? '' : ` · ${s.light} % ${T.lit}`}<strong>${T.phases[s.phase] || '–'}</strong></div></div>
+  </section>`
+}
+function spark(field) {
+  if (station.rows.length === 1 && station.parts.length > 1) return ''
+  if (field === 'rain') {
+    const hours = hourlyRain(station.rows)
+    const max = d3.max(hours)
+    if (max == null) return ''
+    return `<svg class="spark" viewBox="0 0 72 30" aria-hidden="true" style="color:var(--tone)">
+      ${hours
+        .map((v, i) => {
+          if (v == null) return ''
+          const height = v ? Math.max(4, (26 * v) / max) : 1.5
+          return `<rect x="${3 * i}" y="${28 - height}" width="2.4" height="${height}" rx=".7" fill="currentColor" opacity="${v ? 1 : 0.45}"/>`
+        })
+        .join('')}</svg>`
+  }
+  const values = station.rows.map((r) => r.v[field]),
+    [lo, hi] = d3.extent(values)
+  if (lo == null) return ''
+  const x = (i) => (i * 72) / Math.max(values.length - 1, 1)
+  const y = (v) => 26 - ((v - lo) / (hi - lo || 1)) * 23
+  const path = d3
+    .line()
+    .defined((v) => v != null)
+    .x((v, i) => x(i))
+    .y(y)
+  return `<svg class="spark" viewBox="0 0 74 32" aria-hidden="true" style="color:var(--tone)">
+    <path d="${path(values)}" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>`
+}
+function dashboard() {
+  const w = station.weather,
+    v = last.v,
+    today = station.today.stats
+  const kind = w.kind === 'sun' && w.night ? 'night' : w.kind
+  const condition = w.time
+    ? `${T.region}: ${T[kind]}<small><a href="https://open-meteo.com/" rel="noopener noreferrer">Open-Meteo</a> · ${timeLabel(w.time)}</small>`
+    : T[kind] + (['sun', 'cloud'].includes(kind) ? ' · ' + T.estimate : '')
+  const trend = station.rows.find((r) => r.t >= last.t - 10800)?.v.barometer
+  const pressure =
+    v.barometer == null || trend == null || station.rows.length === 1
+      ? ''
+      : trend < v.barometer
+        ? T.rising
+        : trend > v.barometer
+          ? T.falling
+          : T.steady
+  const incomplete = today.rain && today.rain.n < last.t - station.today.start
+  const cards = [
+    ['windSpeed', v.windSpeed, `${compass(v.windDir)} · ${T.names[6]} ${fmt('windGust', v.windGust)}`, 'sea'],
+    ['outHumidity', v.outHumidity, T.outside, 'blue'],
+    ['barometer', v.barometer, pressure, 'sea'],
+    [
+      'rain',
+      today.rain?.total,
+      `${T.rate} ${unit('rainRate', v.rainRate)}${incomplete ? ' · ' + T.partial : ''}`,
+      'blue',
+    ],
+  ]
+  if (station.fields.includes('radiation'))
+    cards.push([
+      'radiation',
+      v.radiation,
+      station.fields.includes('UV') ? `${T.names[10]} ${fmt('UV', v.UV)}` : '',
+      'amber',
+    ])
+  else if (station.fields.includes('UV')) cards.push(['UV', v.UV, '', 'amber'])
+  return `<section class="hero">${landscape({ ...w, kind })}<div class="heroCopy">
+    <h1 class="place">${icon('pin')}${esc(station.location || station.name)}</h1>
+    <div class="date">${dateLabel(last.time, { dateStyle: 'full' })}</div>
+    <div class="temp">${fmt('outTemp', v.outTemp)}<small>${station.units.outTemp}</small></div>
+    <div class="extremes"><span title="${T.high}">${icon('up')}${unit('outTemp', today.outTemp?.max)}</span>
+    <span title="${T.low}">${icon('down')}${unit('outTemp', today.outTemp?.min)}</span>
+    <span class="dew">${icon('drop')}${T.names[1]} ${unit('dewpoint', v.dewpoint)}</span></div>
+    <span class="condition">${condition}</span></div></section>
+    <div class="cards">${cards
+      .map(
+        ([field, value, sub, tone]) =>
+          `<button class="card" data-field="${field}" style="--tone:var(--${tone})">
+        <span class="cap">${icon(symbols[field])}${station.names[field]}</span>
+        <span class="unit">${fmt(field, value)}<small>${station.units[field]}${field === 'rain' ? ' ' + T.today : ''}</small></span>
+        <span class="sub">${sub}</span>${spark(field)}</button>`,
+      )
+      .join('')}</div>${almanac()}`
+}
+
+let view = 0,
+  sequence = 0,
+  fromCalendar = false
+const historyState = { period: 0, field: '', start: station.end, end: station.end }
+const coverageKey = `wetterkiek:${location.pathname}:coverage`
+const coverageChoices = [
+  ['auto', T.autoCoverage],
+  ['strict', T.fullCoverage],
+  ['relaxed', T.smallGaps],
+]
+function savedCoverage() {
+  try {
+    const saved = localStorage.getItem(coverageKey)
+    if (coverageChoices.some(([value]) => value === saved)) return saved
+  } catch {
+    // Die Auswahl funktioniert auch ohne Zugriff auf den Browserspeicher.
+  }
+  return 'auto'
+}
+const compareState = {
+  year: station.end?.slice(0, 4),
+  ref: '',
+  month: 0,
+  field: 'outTemp',
+  mode: 'mean',
+  coverage: savedCoverage(),
+}
+const calendarState = { year: compareState.year, field: 'outTemp', day: station.end }
+let reportKey = station.end?.slice(0, 7)
+const graphs = new WeakMap()
+const sparkObserver = new ResizeObserver((entries) => {
+  for (const { target } of entries) {
+    const spark = target.querySelector('.spark')
+    if (!spark) continue
+    const space = target.clientWidth - target.querySelector('.sub').offsetWidth
+    if (target.dataset.field === 'rain') {
+      spark.classList.toggle('stacked', space < target.clientWidth * 0.29 + 36)
+      continue
+    }
+    spark.style.visibility = space < spark.getBoundingClientRect().width + 34 ? 'hidden' : 'visible'
+  }
+})
+const observer = new ResizeObserver((entries) => {
+  for (const { target } of entries) {
+    if (!target.isConnected || target.clientWidth === Number(target.dataset.drawnWidth)) continue
+    // Beim Einfügen des SVG ändert sich die Höhe. Eine zweite Zeichnung
+    // würde direkt danach die gerade gewählte Messung wieder ausblenden.
+    target.dataset.drawnWidth = target.clientWidth
+    draw(target, graphs.get(target))
+  }
+})
+function observe(series) {
+  main.querySelectorAll('#result .graph').forEach((el) => {
+    restorePin(el, series)
+    graphs.set(el, series)
+    observer.observe(el)
+  })
+}
+let diagnosticZoom
+async function showDiagnostics(panel) {
+  const body = panel.querySelector('.diagnostic-body')
+  body.textContent = T.load
+  try {
+    const records = await loadParts(station.diagnostics, last.t - 86400, last.t, true)
+    if (!panel.isConnected) return
+    const readings = new Map(
+      records.map(([t, ...values]) => [t, Object.fromEntries(diagnostics.map((k, i) => [k, values[i]]))]),
+    )
+    const rows = station.rows.map((row) => ({ ...row, v: readings.get(row.t) ?? {} }))
+    const has = (key) => rows.some((row) => row.v[key] != null)
+    const current = diagnostics.filter(has).map((key) => [key, rows.findLast((r) => r.v[key] != null)])
+    const keys = []
+    if (has('rxCheckPercent')) {
+      current.splice(1, 0, [
+        'rxCheckPercent',
+        d3.least(
+          rows.filter((r) => r.v.rxCheckPercent != null),
+          (r) => r.v.rxCheckPercent,
+        ),
+        T.weakest,
+      ])
+      keys.push('rxCheckPercent')
+    }
+    if (has('supplyVoltage')) {
+      groups.supplyVoltage = has('referenceVoltage')
+        ? ['supplyVoltage', 'referenceVoltage']
+        : ['supplyVoltage']
+      keys.push('supplyVoltage')
+    } else if (has('referenceVoltage')) keys.push('referenceVoltage')
+    const { from, to } = diagnosticZoom ?? { from: last.t - 86400, to: last.t }
+    const points = intervals(
+      rows.filter((r) => r.t >= from && r.t <= to),
+      from,
+      to,
+    )
+    const series = { short: true, from, to, points, diagnostic: true }
+    body.innerHTML = `<div class="readings">${
+      current
+        .map(([key, row, name]) => {
+          const v = row.v[key]
+          return `<div>${name ?? station.names[key]}<strong>${key === 'txBatteryStatus' ? (v ? T.lowBattery : T.ok) : unit(key, v)}</strong><small>${timeLabel(row.time)}</small></div>`
+        })
+        .join('') || T.empty
+    }</div>
+    ${diagnosticZoom ? `<button class="link" data-diag-reset>${T.reset}</button>` : ''}
+    <div class="charts">${keys.map((key) => chartCard(key, series)).join('')}</div>`
+    body.querySelectorAll('.graph').forEach((el) => {
+      restorePin(el, series)
+      graphs.set(el, series)
+      observer.observe(el)
+    })
+  } catch (error) {
+    body.innerHTML = `<p class="note">${T.error} <button data-diag-retry>${T.retry}</button></p>`
+  }
+}
+function graphTools(zoom, range = '') {
+  return `<div class="graph-tools"><span>${T.gestures}</span>${
+    zoom ? `<strong>${esc(range)}</strong><button class="link" data-reset>${T.reset}</button>` : ''
+  }</div>`
+}
+async function zoomChart(el, series, first, last) {
+  const top = el.getBoundingClientRect().top
+  const selector = `[data-chart="${el.dataset.chart}"]`
+  if (series.diagnostic) {
+    diagnosticZoom = { from: first.t, to: last.t }
+    await showDiagnostics(el.closest('details'))
+    return
+  }
+  if (view === 2) {
+    compareState.zoom = { start: first.index, end: last.index }
+  } else if (series.short) {
+    historyState.zoom = { ...historyState.zoom, from: first.t, to: last.t }
+  } else {
+    historyState.zoom = { start: first.key, end: last.key }
+  }
+  const next = sequence + 1
+  await render()
+  if (next !== sequence) return
+  const graph = $(selector)
+  if (graph) {
+    graph.focus({ preventScroll: true })
+    scrollBy(0, graph.getBoundingClientRect().top - top)
+  }
+}
+function historyControls() {
+  const h = historyState
+  const controls =
+    view === 0 ? `<h2>${T.history}</h2>` : select('metric', [['', T.group], ...metrics], h.field, T.field)
+  return `<div class="row section-row">${controls}
+    <div class="period">${T.periods
+      .slice(0, view ? 5 : 4)
+      .map(
+        (text, i) =>
+          `<button data-period="${i}" aria-pressed="${i === h.period}" class="${i === h.period ? 'active' : ''}">${text}</button>`,
+      )
+      .join('')}</div>
+    ${view === 0 ? `<button class="link" data-view="1">${T.toHistory} ${icon('right')}</button>` : ''}</div>
+    ${
+      view && h.period === 4
+        ? `<form class="range" novalidate>
+      ${['start', 'end'].map((key) => `<label>${T[key]}<input name="${key}" type="date" min="${station.start}" max="${station.end}" value="${h[key]}" required></label>`).join('')}
+      <button class="download">${T.apply}</button><span role="alert"></span></form>`
+        : ''
+    }
+    ${fromCalendar ? `<button class="link" data-back>${T.back}</button>` : ''}`
+}
+async function showHistory(id) {
+  const h = historyState
+  if (view || !$('.overview'))
+    main.innerHTML = view
+      ? heading(1, locationTitle(T.historyTitle))
+      : `<div class="overview">${dashboard()}</div>`
+  main.querySelectorAll('.card').forEach((el) => sparkObserver.observe(el))
+  main.querySelector('.history-area')?.remove()
+  main.insertAdjacentHTML(
+    'beforeend',
+    `<div class="history-area">${historyControls()}<div id="result" aria-live="polite"></div></div>`,
+  )
+  if (view === 0 || !h.period) {
+    await recentRows()
+    if (id !== sequence) return
+    if (!view) {
+      $('.overview').innerHTML = dashboard()
+      main.querySelectorAll('.card').forEach((el) => sparkObserver.observe(el))
+    }
+  }
+  const series = await historyData(h.period, h.start, h.end, h.zoom, h.fixed)
+  if (id !== sequence) return
+  const keys = view && h.field ? [chartGroup(h.field)] : overview
+  const label = (s) => (s.includes('T') ? timeLabel(s) : dateLabel(s))
+  const range = `${label(series.first)} – ${label(series.last)}`
+  $('#result').innerHTML = `${
+    view
+      ? `<p class="note">${range} · ${series.short ? T.intervals : T.days}
+    ${series.partial || series.points.some((p) => p.gap) ? ' · ' + T.partial : ''}</p>`
+      : ''
+  }
+    ${!view && h.period === 4 ? `<p class="note">${T.fixed}: ${range}</p>` : ''}
+    ${graphTools(h.zoom, view ? '' : range)}
+    <div class="charts ${view ? 'history-charts' : 'overview-charts'}">
+    ${keys.map((key) => chartCard(key, series, view ? h.field || key : null)).join('')}</div>`
+  observe(series)
+  if (!view && station.diagnostics.length) {
+    $('.history-area').insertAdjacentHTML(
+      'beforeend',
+      `<details class="diagnosis panel"><summary>${T.diagnosis} · ${T.periods[0]}</summary><div class="diagnostic-body"></div></details>`,
+    )
+    const panel = $('.diagnosis')
+    panel.ontoggle = () => {
+      if (panel.open && !panel.querySelector('.readings')) showDiagnostics(panel)
+    }
+  }
+}
+
+async function showComparison(id, index, years) {
+  const { year, ref, month, field, coverage, zoom, cutoff } = compareState
+  const mode = hasExtremes(field) ? compareState.mode : 'mean'
+  const modes = [
+    ['mean', T.mean],
+    ['min', T.low],
+    ['max', T.high],
+  ]
+  const metric = field === 'rain' ? T.sum : peak(field) ? T.high : modes.find(([v]) => v === mode)[1]
+  const choices = [
+    ['', cutoff ? T.prior : T.archive],
+    ...yearOptions(years.filter((y) => (cutoff ? y < year : y !== year))),
+  ]
+  const periods = [T.full, ...T.months].map((s, i) => [i, s])
+  if (years.includes(station.cutoff.slice(0, 4))) periods.splice(1, 0, ['ytd', T.through])
+  main.innerHTML =
+    heading(2, locationTitle(T.compareTitle)) +
+    `<section class="panel">
+    <div class="compare-controls">
+      <label>${T.field}${select('which', metrics, field, T.field)}</label>
+      ${hasExtremes(field) ? `<label>${T.statistic}${select('statistic', modes, mode, T.statistic)}</label>` : ''}
+      <label>${T.choose}${select('compare', periods, cutoff ? 'ytd' : month, T.choose)}</label>
+      <label class="vs">${cutoff ? dateLabel(cutoff) : T.year + select('year', yearOptions(years), year, T.year)}</label>
+      <label>${T.reference}${select('reference', choices, ref, T.reference)}</label>
+    </div>${ref ? '' : `<label class="coverage">${T.coverage}${select('coverage', coverageChoices, coverage, T.coverage)}</label>`}
+    <div id="result" aria-live="polite"></div></section>`
+  const used = ref ? [year, ref] : cutoff ? years.filter((y) => y <= year) : years
+  const days = await loadYears(index, used)
+  if (id !== sequence) return
+  const options = { mode, coverage, lastDay: cutoff ? shiftDay(cutoff, 1) : station.end, zoom, cutoff }
+  const series = { ...comparisonData(days, used, field, year, month, ref, options), year, month, field, ref }
+  const missing = series.points.filter((p) => !ref && !p.b.n).map((p) => (month ? p.index : p.label))
+  const automatic = coverage === 'auto' && !month
+  const fallback = automatic && !ref ? series.points.filter((p) => p.b.partial) : []
+  const note = automatic ? T.autoNote : coverage === 'relaxed' ? T.gapsNote : T.archiveNote
+  const title = (y) =>
+    cutoff ? y : y === station.end.slice(0, 4) ? `${y} · ${T.stamp} ${dateLabel(station.end)}` : y
+  const baseline = series.baseline
+  const difference = series.delta != null ? Number(series.delta.toFixed(station.digits[field])) || 0 : null
+  const comparison = cutoff
+    ? `<p class="note">${T.through}: ${dateLabel(cutoff)}${ref ? '' : ' · ' + T.samePeriod}</p>
+    <p class="note">${ref ? '' : `${T.prior}: <b>${showValue(field, baseline.value)}</b> · ${baseline.n} ${baseline.n === 1 ? T.oneYear : T.years}${baseline.partial ? ' · ' + T.partial : ''} · `}
+    ${T.difference}: <b>${difference > 0 ? '+' : ''}${unit(field, difference)}</b></p>
+    ${!ref && baseline.n ? `<p class="note">${T.used} · ${T.coverage}: ${baseline.used.map((s) => `${s.year}: ${axisNumber(Math.floor(s.coverage * 10000) / 100)} %`).join(' · ')}</p>` : ''}`
+    : ''
+  $('#result').innerHTML = `<div class="legend"><span><i></i>${title(year)}</span>
+    <span class="${ref ? 'second' : 'archive'}"><i></i>${ref ? title(ref) : cutoff ? T.prior : `${T.archive} ${years.at(-1)}–${years[0]}`}</span>
+    <span>${station.names[field]} · ${metric} (${station.units[field]})</span></div>
+    ${graphTools(zoom, `${series.points[0].label} – ${series.points.at(-1).label}`)}
+    <div class="graph" tabindex="0" data-chart="comparison" aria-label="${T.views[2]}, ${T.keys}. ${T.zoomKeys}"></div>
+    <div class="row">${series.totals.map((s) => `<p class="note">${s.year} · ${metric}: <b>${showValue(field, s.value)}</b> ${s.stamp ? `· ${timeLabel(s.stamp)}` : ''} ${s.partial ? `(${T.partial})` : ''}</p>`).join('')}</div>
+    ${comparison}
+    ${
+      ref
+        ? ''
+        : `<p class="archive-note"><b>${T.archive}:</b> ${note}
+      ${fallback.length ? `<br><b>${T.withGaps}:</b> ${fallback.map(({ label, b }) => `${label}: ${showValue(field, b.value)} (${b.n} ${b.n === 1 ? T.oneYear : T.years})`).join(' · ')}` : ''}
+      ${missing.length ? `<br><b>${T.noReference}:</b> ${missing.join(', ')}. ${T.coverageHint}` : ''}</p>`
+    }
+    ${years.length === 1 ? `<p class="note">${T.only}</p>` : ''}`
+  observe(series)
+}
+
+let activeDays
+function dayText(key) {
+  const field = calendarState.field,
+    s = activeDays[key]?.stats?.[field]
+  const v = statValue(field, s)
+  const partial = s && (activeDays[key].gap || s.n !== activeDays[key].stop - activeDays[key].start)
+  return `${dateLabel(key)} · ${key > station.end ? T.future : v == null ? (s ? T.noDirection : T.empty) : showValue(field, v)}${partial ? ' · ' + T.partial : ''}`
+}
+function chooseDay(key) {
+  calendarState.day = key
+  const active = $('.month button[aria-pressed=true]')
+  if (active) active.setAttribute('aria-pressed', false)
+  $(`[data-day="${key}"]`)?.setAttribute('aria-pressed', true)
+  $('.detail').innerHTML =
+    `<b>${esc(dayText(key))}</b>${activeDays[key] ? `<button class="link" data-open>${T.open} ${icon('right')}</button>` : ''}`
+}
+async function showCalendar(id, index, years) {
+  const { year, field } = calendarState
+  main.innerHTML =
+    heading(3, T.calendarTitle) +
+    `<section class="panel"><div class="row"><div class="pickers">
+    ${select('which', metrics, field, T.field)}${select('year', yearOptions(years), year, T.year)}
+    </div><div class="legend" style="margin:0"></div></div><div id="result"></div></section>`
+  const days = await loadYears(index, [year])
+  if (id !== sequence) return
+  activeDays = days
+  const value = (key) => statValue(field, days[key]?.stats[field])
+  const [lo, hi] = field === 'windDir' ? [0, 360] : d3.extent(Object.keys(days), value)
+  const palette =
+    field === 'windDir'
+      ? d3.interpolateRainbow
+      : field === 'rain'
+        ? d3.interpolateRgb('#e4f2ff', '#64a9e3')
+        : d3.interpolateRgbBasis(['#c0e0fc', '#a2e3d6', '#fbe3ab', '#f4a16e'])
+  const color = (v) => palette((v - lo) / (hi - lo || 1))
+  const gradient = Array.from({ length: 13 }, (_, i) => palette(i / 12)).join(',')
+  $('.legend').innerHTML =
+    lo == null
+      ? T.empty
+      : `${fmt(field, lo)}<div class="scale" style="background:linear-gradient(to right,${gradient})"></div>${unit(field, hi)}`
+  const labels = all(
+    7,
+    (i) => `<small>${dateLabel(`2024-01-0${i + 1}`, { weekday: 'short' }).slice(0, 2)}</small>`,
+  )
+  $('#result').innerHTML = `<div class="row detail" aria-live="polite"></div><div class="months">
+    ${T.months
+      .map((month, m) => {
+        const start = monthKey(year, m + 1)
+        const offset = (new Date(`${start}-01T00:00Z`).getUTCDay() + 6) % 7
+        return `<div class="month"><h3>${month}</h3>${labels}${all(offset, () => '<span></span>')}
+        ${all(daysIn(year, m + 1), (i) => {
+          const key = start + '-' + pad(i + 1),
+            v = value(key),
+            future = key > station.end
+          const partial =
+            days[key] && (days[key].gap || days[key].stats[field]?.n !== days[key].stop - days[key].start)
+          const title = esc(dayText(key))
+          const bg = v == null ? '' : color(v)
+          const ink = bg && d3.lab(bg).l < 52 ? 'white' : '#102f40'
+          return `<button data-day="${key}" aria-label="${title}" title="${title}" aria-pressed="false"
+            class="${future ? 'future' : v == null ? 'missing' : partial ? 'partial' : ''}" ${future ? 'disabled' : ''}
+            style="${bg ? `background:${bg};color:${ink}` : ''}">${i + 1}</button>`
+        })}</div>`
+      })
+      .join('')}</div>`
+  chooseDay(calendarState.day.startsWith(year) ? calendarState.day : Object.keys(days).at(-1))
+}
+
+async function showReports(id, index, years) {
+  const key = reportKey,
+    year = key.slice(0, 4),
+    info = index.reports[key]
+  const options = [
+    [year, T.annual],
+    ...Object.keys(index.years[year].months).map((m) => [m, T.months[Number(m.slice(5)) - 1]]),
+  ]
+  const name = info.url.split('/').at(-1)
+  main.innerHTML =
+    heading(4, locationTitle(T.reports)) +
+    `<section class="panel">
+    <div class="row"><div class="pickers">${select('year', yearOptions(years), year, T.year)}${select('month', options, key, T.report)}</div>
+    <span id="download"></span></div>
+    <div class="row" style="margin-top:22px"><h2>${options.find((o) => o[0] === key)[1]} ${year}</h2>
+    <span class="note">${info.ongoing ? T.ongoing + ' · ' : ''}${T.stamp} ${timeLabel(info.time)}</span></div>
+    <div id="result" aria-live="polite"></div></section>`
+  const text = await load(info.url, true)
+  if (id !== sequence) return
+  $('#result').innerHTML = `<div class="report"><pre tabindex="0" aria-label="${name}"></pre></div>`
+  $('pre').textContent = text
+  $('#download').innerHTML =
+    `<a class="download" href="${info.url}" download="${name}">${icon('save')}${T.download}</a>`
+}
+
+const systemNavigation = $('nav')
+systemNavigation.innerHTML = T.views
+  .map((v, i) => `<button data-view="${i}">${icon(viewIcons[i])}${v}</button>`)
+  .join('')
+$('#zone').textContent = `${T.credit} · ${station.zone}`
+function updateStamp(now = Date.now()) {
+  const stale = !last || now / 1000 - last.t >= station.stale * 60
+  const stamp = $('.stamp')
+  stamp.classList.toggle('stale', stale)
+  stamp.disabled = !stale
+  stamp.title = stale ? T.stale : ''
+  stamp.querySelector('span').textContent = !last
+    ? T.empty
+    : stale
+      ? `${T.old}: ${dateLabel(last.time)} · ${last.time.slice(11, 16)}`
+      : `${T.stamp} ${last.time.slice(11, 16)} ${T.clock}`
+}
+updateStamp()
+setInterval(() => updateStamp(), 30000)
+document.addEventListener('visibilitychange', () => updateStamp())
+$('.stamp').onclick = () => {
+  if ($('.stamp').classList.contains('stale')) location.reload()
+}
+
+async function render() {
+  const id = ++sequence
+  observer.disconnect()
+  sparkObserver.disconnect()
+  for (const [i, b] of [...systemNavigation.children].entries()) {
+    b.classList.toggle('active', i === view)
+    if (i === view) b.setAttribute('aria-current', 'page')
+    else b.removeAttribute('aria-current')
+  }
+  if (!last) {
+    main.innerHTML = heading(view, locationTitle(view === 4 ? T.none : T.empty))
+    return
+  }
+  const focus = document.activeElement
+  const restore = focus.id
+    ? '#' + focus.id
+    : focus.dataset.period != null
+      ? `[data-period="${focus.dataset.period}"]`
+      : null
+  const busy = setTimeout(() => {
+    if (sequence === id && $('#result')) $('#result').innerHTML = `<p class="note">${T.load}</p>`
+  }, 150)
+  try {
+    if (view <= 1) await showHistory(id)
+    else {
+      main.innerHTML = '<div id="result" aria-live="polite"></div>'
+      const index = await load(station.index)
+      if (id !== sequence) return
+      const years = Object.keys(index.years).sort().reverse()
+      if (!years.includes(compareState.year)) compareState.year = years[0]
+      if (!years.includes(compareState.ref)) compareState.ref = ''
+      if (!years.includes(calendarState.year)) calendarState.year = years[0]
+      if (!Object.hasOwn(index.reports, reportKey)) reportKey = station.end.slice(0, 7)
+      await [showComparison, showCalendar, showReports][view - 2](id, index, years)
+    }
+    if (id === sequence && restore && document.activeElement === document.body)
+      $(restore)?.focus({ preventScroll: true })
+  } catch (error) {
+    if (id !== sequence) return
+    console.error(error)
+    const target = $('#result') || main
+    target.innerHTML = `<p class="note" role="alert">${T.error} <button data-retry>${T.retry}</button></p>`
+  } finally {
+    clearTimeout(busy)
+  }
+}
+$('#page').addEventListener('click', (e) => {
+  const button = e.target.closest('button')
+  if (!button || button.closest('form')) return
+  const d = button.dataset,
+    h = historyState
+  if ('share' in d) return copyView(button)
+  if ('diagReset' in d || 'diagRetry' in d) {
+    diagnosticZoom = null
+    return showDiagnostics(button.closest('details'))
+  }
+  if (d.day) {
+    chooseDay(d.day)
+    return
+  }
+  if (d.view != null || d.field) {
+    view = d.field ? 1 : Number(d.view)
+    if (view === 1) h.field = d.field || ''
+    if (view === 0 && h.period === 4) {
+      h.period = 0
+      h.fixed = null
+      h.zoom = null
+    }
+    fromCalendar = false
+    scrollTo(0, 0)
+  } else if ('reset' in d) {
+    const state = view === 2 ? compareState : h
+    state.zoom = null
+  } else if (d.period != null) {
+    h.period = Number(d.period)
+    h.fixed = null
+    h.zoom = null
+  } else if ('open' in d) {
+    view = 1
+    fromCalendar = true
+    Object.assign(h, {
+      period: 4,
+      fixed: null,
+      zoom: null,
+      field: calendarState.field,
+      start: calendarState.day,
+      end: calendarState.day,
+    })
+    scrollTo(0, 0)
+  } else if ('back' in d) {
+    view = 3
+    fromCalendar = false
+    render().then(() => $(`[data-day="${calendarState.day}"]`)?.focus())
+    return
+  } else if (!('retry' in d)) return
+  render()
+})
+main.addEventListener('focusin', (e) => {
+  if (e.target.dataset.day) chooseDay(e.target.dataset.day)
+})
+main.addEventListener('change', (e) => {
+  if (e.target.tagName !== 'SELECT') return
+  const { id, value } = e.target
+  if (view === 1) historyState.field = value
+  if (view === 2) {
+    const c = compareState
+    if (id === 'coverage') {
+      c.coverage = value
+      try {
+        localStorage.setItem(coverageKey, value)
+      } catch {
+        // Ohne Browserspeicher gilt die Auswahl nur für diese Sitzung.
+      }
+    }
+    if (id === 'year') {
+      c.year = value
+      if (c.ref === value) c.ref = ''
+    }
+    if (id === 'reference') c.ref = value
+    if (id === 'compare') {
+      c.cutoff = value === 'ytd' ? station.cutoff : null
+      c.month = c.cutoff ? 0 : Number(value)
+      if (c.cutoff) {
+        c.year = c.cutoff.slice(0, 4)
+        if (c.ref >= c.year) c.ref = ''
+      }
+      c.zoom = null
+    }
+    if (id === 'statistic') c.mode = value
+    if (id === 'year' || id === 'reference') c.zoom = null
+    if (id === 'which') c.field = value
+  }
+  if (view === 3) calendarState[id === 'year' ? 'year' : 'field'] = value
+  if (view === 4) reportKey = value
+  render()
+})
+main.addEventListener('submit', (e) => {
+  e.preventDefault()
+  const form = e.target
+  if (!form.checkValidity() || form.start.value > form.end.value) {
+    form.querySelector('[role=alert]').textContent = T.invalid
+    return
+  }
+  Object.assign(historyState, { start: form.start.value, end: form.end.value, zoom: null, fixed: null })
+  render()
+})
+$('#share').textContent = T.copy
+$('#share').hidden = !last
+openView()
+window.addEventListener('hashchange', openView)

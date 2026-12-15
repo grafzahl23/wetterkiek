@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="$lang">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>$title</title>
+  <style>@font-face{font-family:Manrope;src:url("$font") format("woff2");font-weight:200 800;font-display:swap}</style>
+  <link rel="stylesheet" href="$style">
+  <script type="application/json" id="weather-data">$data</script>
+  $scripts
+  <script defer src="$app"></script>
+</head>
+<body>
+  <div id="frame"><div id="page">
+    <header><div class="wrap bar">
+      <div class="brand">
+        <svg width="40" height="40" viewBox="0 0 42 42" aria-hidden="true">
+          <circle cx="15" cy="15" r="11" fill="#f3a43e"/>
+          <path d="M11 35a7 7 0 0 1 0-14 11 11 0 0 1 21-1 7.5 7.5 0 0 1 0 15z" fill="var(--card)" stroke="var(--sea)" stroke-width="3.5"/>
+        </svg><span>$name</span>
+      </div>
+      <nav></nav>
+        <button class="stamp"><i></i><span>$stamp</span></button>
+    </div></header>
+    <main class="wrap">
+      <h1>$title</h1>
+      <p>$time</p>
+      <div class="cards">$fallback</div>
+    </main>
+    <footer class="wrap"><span>$title</span><button hidden id="share" class="link" data-share></button><span id="zone">Wetterkiek · WeeWX 5</span></footer>
+  </div></div>
+</body>
+</html>

@@ -1,0 +1,67 @@
+# Bedienung und Statistik
+
+[Startseite](../README.md) · [Konfiguration](konfiguration.md) · [Installation](installation.md)
+
+## Übersicht
+
+Oben steht die **Zeit der letzten Archivmessung** in Stationszeit. Wird der Datenstand zu alt, wechselt die Markierung von Grün auf Orange und der Kopf nennt das Datum der letzten Messung. Ein Klick auf diesen Hinweis lädt die Seite neu. Wie schnell die Anzeige umschaltet, regelt die [Warnschwelle](konfiguration.md#berichtsintervall-und-warnschwelle).
+
+Das Wetterbild zeigt Temperatur, Tagesmaximum, Tagesminimum und Taupunkt. Klick oder Tipp auf eine Messkachel öffnet den passenden Verlauf. Die Zahl in der Regenkachel ist die **Summe des laufenden Archivtages**. Die kleinen Balken dahinter sind dagegen 24 Stundenwerte rückwärts ab der jüngsten Messung. Eine kurze Linie bedeutet trocken, eine leere Stunde bedeutet fehlende Messungen.
+
+Der Almanach zeigt Sonnenaufgang, Sonnenuntergang, Tageslänge, Mondphase und beleuchteten Anteil. Die Position auf dem Sonnenbogen bezieht sich auf die letzte Messung.
+
+### Stationsdiagnose
+
+Unter den vier Diagrammen liegt die eingeklappte Diagnose. Beim Öffnen lädt Wetterkiek die Daten der letzten 24 Stunden. Jede Anzeige nennt den Zeitpunkt ihres **eigenen** letzten gültigen Messwerts. Bei zeitweise ausgefallenen Sensoren können diese Uhrzeiten voneinander abweichen.
+
+„Schwächster Empfang“ ist der kleinste gemessene Prozentwert mit Uhrzeit. Eine Meldung von 0 % zählt; eine fehlende Meldung bleibt eine Lücke. Die Zahl belegter Archivintervalle ist keine Empfangsqualität. Die Spannungskurven teilen sich einen Zeitzeiger, damit du z. B. den Verlauf des Kondensators nach Sonnenuntergang prüfen kannst. [Zuordnung der Sensoren](konfiguration.md#stationsdiagnose)
+
+## Verlauf und Messpunkte
+
+1. Wähle 24 Stunden, 7 Tage, 30 Tage, ein Jahr oder unter „Freie Wahl“ zwei Kalendertage. Die 24 Stunden reichen exakt bis zur letzten Messung. 7 und 30 Tage schließen den laufenden Archivtag ein. „1 Jahr“ beginnt am ersten Tag des ältesten der zwölf gezeigten Monate.
+2. Klicke oder tippe auf einen Punkt. Der Wert bleibt stehen. Mit ‹ und › wechselst du auch bei dicht beieinanderliegenden Punkten jeweils ein Intervall weiter. Mit × löst du die Markierung.
+3. Ziehe waagerecht über einen Bereich, um ihn in den zugehörigen Diagrammen zu vergrößern. Beispiel: Aus sieben Tagen drei auswählen und anschließend eine einzelne Regenstunde vergrößern. „Zoom zurücksetzen“ stellt die Ausgangsauswahl wieder her.
+
+**Tastatur:** Mit Tab ins Diagramm springen, mit Pfeiltasten navigieren, mit Enter markieren. Umschalt + Pfeiltaste wählt einen Bereich, Enter zoomt, Escape hebt die Auswahl auf. Pos1 und Ende springen an die Ränder.
+
+Bis einschließlich sieben Tagen erscheinen die archivierten Intervalle, bei längeren Zeiträumen Tageswerte. Die Temperatur wird über die tatsächlich belegte Zeit gemittelt. Niederschlag wird summiert; die Regenrate ist eine Intensität, bei Tageswerten die Spitzenrate. Windpfeile zeigen, **woher** der Wind kommt. Für die mittlere Richtung werden Dauer und Windgeschwindigkeit berücksichtigt. Bei Windstille bleibt die Richtung leer.
+
+## Vergleich
+
+Wähle Messgröße, Kennzahl, Zeitraum, Jahr und Referenz. „Ganzes Jahr“ zeigt Monate, eine Monatsauswahl die einzelnen Tage. Ein Minimum oder Maximum ist der tatsächliche Extremwert im jeweiligen Zeitraum. Beim Markieren siehst du die Messzeit. Für Niederschlag zählt die Summe, für Böen und Regenrate die Spitze.
+
+**Einzeljahr oder Archivmittel?** Ein Einzeljahr zeigt dessen Messwerte einschließlich gekennzeichneter Lücken. Für ein Archivmittel berechnet Wetterkiek zuerst die Kennzahl je Jahr. Dann zählt jedes geeignete Jahr einmal. Beispiel: Die drei Julimaxima 29, 33 und 34 °C ergeben ein mittleres Julimaximum von 32 °C. In der normalen Jahres- und Monatsansicht kann auch das ausgewählte Jahr zum Archivmittel beitragen.
+
+### Bis zum Stichtag
+
+Steht die Station am 19. Juni um 16:40 Uhr, vergleicht Wetterkiek den **1. Januar bis einschließlich 18. Juni** in allen beteiligten Jahren. Eine Messung genau um Mitternacht schließt den vorangegangenen Archivtag ab. Am 1. Januar vor Abschluss des ersten Tages liegt der Stichtag daher noch am 31. Dezember. Ein 29. Februar wird in Nichtschaltjahren auf den 28. Februar begrenzt.
+
+![Stichtagsvergleich des Niederschlags bis zum 18. Juni](bilder/stichtag.png)
+
+Die Referenz ist ein früheres Jahr oder das Mittel geeigneter **Vorjahre**. Die Abweichung ist Stationswert minus Referenz. Im Beispiel sind 103,6 mm gegenüber 104,2 mm eine Abweichung von −0,6 mm. Ohne verwertbare Referenz steht ein Strich anstelle einer Differenz.
+
+Die Balken und Punkte vergleichen einzelne Monate bis zum Stichtag. Für die Bilanz darunter wird der **gesamte Zeitraum** je Jahr geprüft. Deshalb können für die Bilanz andere Jahre zählen als für einen einzelnen Monat. Auch beim Zoomen bleibt die Stichtagsbilanz auf den Zeitraum ab 1. Januar bezogen.
+
+### Datenabdeckung
+
+Die Abdeckung ergibt sich aus der Dauer gültiger Messintervalle der gewählten Messgröße im Verhältnis zur erwarteten Dauer. Ein Tag mit Zeitumstellung kann 23 oder 25 Stunden haben.
+
+| Auswahl | Welche Zeiträume tragen zum Mittel bei? |
+|---|---|
+| Automatisch | Vollständige Zeiträume haben Vorrang. Gibt es für einen Monat oder die Stichtagsbilanz keinen vollständigen Wert, zählen abgeschlossene Zeiträume mit mindestens 95 % Abdeckung. Einzelne Tage bleiben streng. |
+| Nur vollständige Zeiträume | Ausschließlich lückenlose Zeiträume. |
+| Mindestens 95 % | Auch abgeschlossene Zeiträume mit kleinen Lücken, selbst wenn vollständige Werte verfügbar sind. |
+
+Der Browser speichert die Wahl pro Website-Pfad. Markiere einen Punkt, um die Datenabdeckung je Jahr zu prüfen. Offene Kreise zeigen Mittel mit Lücken. Fehlende Messungen werden weder ergänzt noch hochgerechnet. Insbesondere Regensummen können dadurch zu niedrig ausfallen.
+
+## Kalender und Klimaberichte
+
+Im Kalender ändern Jahr und Messgröße die Farbskala. Wähle einen Tag für dessen Wert und öffne bei vorhandenen Daten den Tagesverlauf. „Zurück zum Kalender“ führt zur Auswahl zurück.
+
+Unter „Klimaberichte“ stehen Jahresberichte und alle belegten Monate als NOAA-Text zur Verfügung. Laufende Texte tragen ihren **eigenen Datenstand**. Sie werden bei einem neuen Stundenabschnitt sowie beim Abschluss einer Periode aktualisiert. Der TXT-Download enthält dieselben Zeilen wie die Anzeige. Auf schmalen Geräten lässt sich der Text horizontal verschieben.
+
+## Link kopieren
+
+Unten auf jeder Seite kopiert „Link kopieren“ die aktuelle Ansicht. Fehlt der Zugriff auf die Zwischenablage, lässt sich die Adresse aus einem Dialog übernehmen. Ein geteilter Verlauf enthält feste Datumsgrenzen, Messgröße, Zoom und markierte Zeitpunkte. Ein Vergleich speichert auch die gewählte Kennzahl, Referenz, Datenabdeckung und gegebenenfalls den Stichtag. Kalender und NOAA-Berichte öffnen die gewählte Periode.
+
+Ein Link speichert die Auswahl, kein Abbild der Datenbank. Nachträglich korrigierte Messungen und aktualisierte Klimaberichte erscheinen auch über alte Links. Die Wetterübersicht und die Diagnose zeigen weiterhin den aktuellen Stationsstand; eine Diagnosemarkierung ist nur innerhalb des verfügbaren 24-Stunden-Fensters sichtbar.

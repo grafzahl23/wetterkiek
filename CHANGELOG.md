@@ -1,0 +1,15 @@
+# Versionshinweise
+
+## 1.2.0 · 15. Dezember 2026
+
+Erste öffentliche Version von Wetterkiek für WeeWX 5.
+
+- Responsive Wetterübersicht mit Wetterbild, Sonnenlauf, Mondphase, automatischem Hell- und Dunkelmodus und Warnung bei veralteten Messungen.
+- Interaktive Diagramme mit Messpunktmarkierung, Zoom und teilbaren Links mit festen Zeitgrenzen.
+- Jahreskalender und Monats- und Jahresvergleiche mit wählbarer Datenabdeckung. Der Stichtagsvergleich endet am letzten abgeschlossenen Archivtag.
+- Optionale Stationsdiagnose mit 24 Stunden Funkempfang, schwächstem Messintervall, Batteriestatus und zwei Spannungsverläufen.
+- Monatliche und jährliche NOAA-Klimaberichte mit Datenstand und TXT-Download.
+- Statische Ausgabe mit getrennten Stundenabschnitten und unveränderlichen Archivdateien. Laufende Klimaberichte werden stündlich und bei Periodenabschluss erneuert.
+- Deutsche und englische Oberfläche, lokale Schrift und Diagrammbibliotheken sowie optionale regionale Wetterbilder über Open-Meteo.
+
+[Installation](docs/installation.md) · [Konfiguration](docs/konfiguration.md) · [Bedienung](docs/bedienung.md)

@@ -1,0 +1,72 @@
+# Entwicklung und Tests
+
+[Startseite](../README.md) · [Versionshinweise](../CHANGELOG.md)
+
+## Aufbau
+
+- `Wetterkiek/install.py` enthält Versionsnummer, Dateiliste und die Vorgaben für `WetterkiekReport`.
+- `Wetterkiek/bin/user/wetterkiek.py` erstellt die statische Ausgabe und nutzt den WeeWX-Cheetah-Generator für Klimaberichte. `wetterkiek_data.py` übernimmt Einheiten, Archivtage und Statistik, `wetterkiek_weather.py` Almanach, lokale Motive und den optionalen Modellabruf.
+- `Wetterkiek/skins/Wetterkiek/` enthält Vorlagen, Sprachen und Browsercode. `app.js` steuert die Ansichten, `data.js` die Statistik, `charts.js` die Diagramme und `links.js` die teilbare Auswahl. Es gibt keinen Frontend-Build.
+
+### Datenfluss
+
+Der Generator schreibt zuerst Ressourcen und Messdaten, dann die HTML-Datei über einen atomaren Dateiaustausch. HTML enthält den letzten Messwert und den laufenden Tagesstand. `live/` enthält Stundenabschnitte mit stabilen Dateinamen. Wetter und Diagnose sind getrennt. Der Zeitstempel im Abruf dient zur Prüfung unvollständiger Uploads. Neuere Intervallwerte werden für eine ältere HTML-Version ausgeblendet.
+
+Bei Tagesabschluss wandern die Einzelmessungen in eine Tagesdatei. Pro Jahr enthält eine weitere Datei die Tageskennzahlen. Die Inhalte unter `data/` haben einen Hash im Pfad. Ein Index verknüpft Jahre, belegte Monate und Klimaberichte. Der offene Tag wird beim Laden aus dem HTML ergänzt. Neue Archivminuten erzeugen daher keine fortlaufenden Kopien der gesamten Tages- und Jahresdateien.
+
+`wetterkiek-work/` liegt außerhalb der Website. Es enthält pro Bericht den letzten erfolgreichen Stand, die Liste abgelöster Dateien sowie bei Bedarf den Modellcache. Die Bereinigung läuft höchstens einmal täglich. Abgelöste Hash-Dateien bleiben ab Erkennung mindestens sieben Tage erhalten. Alte Stundenabschnitte werden nach einer Schonfrist entfernt. Der Generator überspringt Dateien mit identischem Inhalt.
+
+## Reproduzierbare Teststation
+
+Die folgenden Befehle sind für eine frische Arbeitskopie unter Linux oder macOS gedacht. Verwende ausschließlich das lokale Testverzeichnis `.station/`. Getestet mit Python 3.14 und WeeWX 5.6.0.
+
+```sh
+python3.14 -m venv .venv
+source .venv/bin/activate
+python -m pip install weewx==5.6.0 pytest
+export TZ=Europe/Berlin
+weectl station create "$PWD/.station" --location=Musterort \
+  --latitude=53.28 --longitude=9.16 --altitude=20,meter --units=metricwx --no-prompt
+CFG="$PWD/.station/weewx.conf"
+python tests/station.py
+weectl extension install Wetterkiek --config="$CFG" --yes
+python tests/setup.py
+weectl report run WetterkiekReport WetterkiekEN WetterkiekUS StandardReport --config="$CFG"
+```
+
+`tests/station.py` erzeugt synthetische Messungen von Januar 2024 bis Juni 2026 mit Schaltjahr, Zeitumstellungen, fehlendem März 2025, einer echten Null beim Funkempfang und getrennten Sensorausfällen. `tests/setup.py` konfiguriert drei Varianten für Deutsch, Englisch und US-Einheiten. Der Standardbericht dient als NOAA-Referenz.
+
+Nach Änderungen an Skin oder Generator den Installations- und Berichtsaufruf wiederholen. Die Station verwendet Kopien der Quelldateien.
+
+## Prüfungen und Paketbau
+
+```sh
+python package.py
+WETTERKIEK_PACKAGE=Wetterkiek-1.2.0.zip python -m pytest -q tests
+python tests/verify.py
+node tests/statistics.cjs
+```
+
+`package.py` liest die Installationsliste und erzeugt ZIP und Prüfsummendatei. Die Python-Tests installieren das angegebene Paket in einer weiteren temporären Station. Sie prüfen unter anderem leeres Archiv, Folgeintervalle, Jahreswechsel, Korrekturen und Deinstallation. Der Minutentest vergleicht Pfade und Änderungszeiten direkt im Ausgabeordner. `verify.py` gleicht 32 NOAA-Perioden in drei Varianten ab. `statistics.cjs` prüft die Berechnungen gegen echte Intervallzeilen der Teststation.
+
+### Browserprüfung
+
+Für diese Prüfung werden ein aktuelles Node.js und Chromium benötigt. In einem ersten Terminal im Projektordner:
+
+```sh
+python tests/server.py
+```
+
+In einem zweiten Terminal im selben Verzeichnis:
+
+```sh
+npm install --prefix .tools playwright
+.tools/node_modules/.bin/playwright install chromium --only-shell
+NODE_PATH=.tools/node_modules node tests/browser.cjs
+```
+
+Mit `VISUAL=.tools/bilder` vor dem Node-Aufruf werden zusätzlich Screenshots gespeichert. Der Browserlauf prüft unter anderem die Breiten 320 bis 1360 Pixel, Hell- und Dunkelmodus, Berührung und Tastatur, Links, Diagnose, Stichtag, TXT-Download und eine zeitweise unvollständige Übertragung.
+
+## Veröffentlichung
+
+Version in `install.py` und Paketnamen in der Dokumentation gemeinsam aktualisieren. Änderungen im [Changelog](../CHANGELOG.md) beschreiben. Erst nach Prüfung des gebauten ZIP das passende Git-Tag setzen und ZIP sowie `.zip.sha256` als Release-Dateien hochladen. Stationsdaten, generierte Berichte und private Konfigurationen gehören nicht ins Repository.
