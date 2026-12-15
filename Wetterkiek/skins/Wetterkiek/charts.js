@@ -388,89 +388,132 @@ function draw(el, series) {
   const accent = 'var(--accent)',
     blue = 'var(--blue)',
     sea = 'var(--sea)'
-  const marks = [
-    Plot.ruleY(y.ticks(4), { stroke: 'var(--line)', strokeDasharray: '4 4' }),
-    Plot.axisY({
-      ticks: y.ticks(4),
-      tickSize: 0,
-      tickPadding: 8,
-      tickFormat: (n) => axisNumber(n) + (field === 'outTemp' ? '°' : ''),
-    }),
-    Plot.axisX({
-      ticks: [...labels.keys()].filter((n) => !withDates || width - px(n) >= 38),
-      tickSize: 0,
-      tickPadding: bottom - 17,
-      tickFormat: (n) => labels.get(n),
-    }),
-  ]
-  const line = (k, color, dash = null, values = items) =>
-    Plot.lineY(values, { x: 'x', y: k, stroke: color, strokeWidth: dash ? 2.4 : 2.8, strokeDasharray: dash })
-  const bars = (k, color, offset, size) =>
-    Plot.rectY(
-      items.filter((d) => d[k] != null),
-      {
-        x1: (d) => d.x + (offset - size / 2) * step,
-        x2: (d) => d.x + (offset + size / 2) * step,
-        y1: 0,
-        y2: k,
-        fill: color,
-        rx: 2,
-      },
-    )
+  // Achsen, Kurven und Messzeiger teilen sich exakt dieselben Skalen.
+  y.range([height - bottom, 14])
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  const layer = d3
+    .select(svg)
+    .attr('viewBox', `0 0 ${width} ${height}`)
+    .attr('fill', 'currentColor')
+    .attr('text-anchor', 'middle')
+  function rule(n, stroke, dash) {
+    layer
+      .append('line')
+      .attr('x1', left)
+      .attr('x2', width - right)
+      .attr('y1', y(n))
+      .attr('y2', y(n))
+      .attr('stroke', stroke)
+      .attr('stroke-dasharray', dash)
+  }
+  function label(x, y, text, anchor) {
+    return layer
+      .append('text')
+      .attr('x', x)
+      .attr('y', y)
+      .attr('text-anchor', anchor)
+      .attr('dy', anchor ? '0.32em' : '0.71em')
+      .text(text)
+  }
+  for (const n of y.ticks(4)) {
+    rule(n, 'var(--line)', '4 4')
+    label(left - 8, y(n), axisNumber(n) + (field === 'outTemp' ? '°' : ''), 'end')
+  }
+  for (const [n, text] of labels) {
+    if (!withDates || width - px(n) >= 38) label(px(n), height - 17, text)
+  }
+  function line(k, color, dash, values = items, thickness = dash ? 2.4 : 2.8) {
+    const path = d3
+      .line()
+      .defined((d) => d[k] != null)
+      .x(x)
+      .y((d) => y(d[k]))
+    if (rain && k === 'a') path.curve(d3.curveStepAfter)
+    layer
+      .append('path')
+      .attr('d', path(values))
+      .attr('fill', 'none')
+      .attr('stroke', color)
+      .attr('stroke-width', thickness)
+      .attr('stroke-dasharray', dash)
+      .attr('stroke-linecap', 'round')
+      .attr('stroke-linejoin', 'round')
+  }
+  function area(k, base, color, opacity, values = items) {
+    const path = d3
+      .area()
+      .defined((d) => d[k] != null && base(d) != null)
+      .x(x)
+      .y0((d) => y(base(d)))
+      .y1((d) => y(d[k]))
+    if (rain) path.curve(d3.curveStepAfter)
+    layer.append('path').attr('d', path(values)).attr('fill', color).attr('fill-opacity', opacity)
+  }
+  function dot(d, k, r, color, stroke, weight = 1.5) {
+    if (d[k] == null) return
+    layer
+      .append('circle')
+      .attr('cx', x(d))
+      .attr('cy', y(d[k]))
+      .attr('r', r)
+      .attr('fill', color)
+      .attr('stroke', stroke)
+      .attr('stroke-width', weight)
+  }
+  function bars(k, color, offset, size) {
+    const w = (size * step * span) / (maxX - minX)
+    for (const d of items) {
+      if (d[k] == null) continue
+      const cx = px(d.x + offset * step)
+      layer
+        .append('rect')
+        .attr('x', cx - w / 2)
+        .attr('y', Math.min(y(0), y(d[k])))
+        .attr('width', w)
+        .attr('height', Math.abs(y(d[k]) - y(0)))
+        .attr('rx', 2)
+        .attr('fill', color)
+      if (k === 'b')
+        layer
+          .append('rect')
+          .attr('x', cx - 2.25)
+          .attr('y', y(d[k]) - 2.25)
+          .attr('width', 4.5)
+          .attr('height', 4.5)
+          .attr('fill', color)
+    }
+  }
   if (cmp) {
-    marks.push(Plot.ruleY([0], { stroke: 'var(--muted)' }))
+    rule(0, 'var(--muted)')
     if (series.ref) {
-      marks.push(bars('a', accent, -0.19, 0.33), bars('b', blue, 0.19, 0.33))
-      marks.push(
-        Plot.dot(
-          items.filter((d) => d.b != null),
-          { x: (d) => d.x + 0.19, y: 'b', r: 2.5, symbol: 'square', fill: blue },
-        ),
-      )
+      bars('a', accent, -0.19, 0.33)
+      bars('b', blue, 0.19, 0.33)
     } else {
-      marks.push(
-        bars('a', accent, 0, 0.62),
-        line('b', 'var(--amber)', '6 4'),
-        Plot.dot(items, {
-          x: 'x',
-          y: 'b',
-          r: 4,
-          fill: (d) => (d.p.b.partial ? 'var(--card)' : 'var(--amber)'),
-          stroke: (d) => (d.p.b.partial ? 'var(--amber)' : 'var(--card)'),
-          strokeWidth: 1.8,
-        }),
-      )
+      const amber = 'var(--amber)',
+        card = 'var(--card)'
+      bars('a', accent, 0, 0.62)
+      line('b', amber, '6 4')
+      for (const d of items) {
+        const partial = d.p.b.partial
+        dot(d, 'b', 4, partial ? card : amber, partial ? amber : card, 1.8)
+      }
     }
   } else if (rain) {
     const rates = items.map((d) => ({ ...d, b: d.b == null ? null : rate(d.b) }))
     const amounts =
       items[0].a != null && series.from < items[0].x ? [{ x: series.from, a: 0 }, ...items] : items
-    const curve = { x: 'x', curve: 'step-after' }
-    marks.push(
-      Plot.areaY(amounts, { ...curve, y1: 0, y2: 'a', fill: blue, fillOpacity: 0.1 }),
-      Plot.lineY(amounts, { ...curve, y: 'a', stroke: blue, strokeWidth: 2.8 }),
-      Plot.dot(items.slice(-1), { x: 'x', y: 'a', fill: blue, stroke: 'var(--card)', r: 4 }),
-      line('b', sea, null, rates),
-      Plot.dot(
-        rates.filter((d) => d.b > 0 && span / items.length > 2),
-        { x: 'x', y: 'b', r: 3, fill: sea, stroke: 'var(--card)' },
-      ),
-      Plot.axisY({
-        anchor: 'right',
-        ticks: rate.ticks(4).map((n) => rate(n)),
-        tickSize: 0,
-        tickPadding: 7,
-        color: sea,
-        tickFormat: (n) => axisNumber(rate.invert(n)),
-      }),
-    )
+    area('a', () => 0, blue, 0.1, amounts)
+    line('a', blue, null, amounts)
+    dot(items.at(-1), 'a', 4, blue, 'var(--card)')
+    line('b', sea, null, rates)
+    if (span / items.length > 2) for (const d of rates) if (d.b > 0) dot(d, 'b', 3, sea, 'var(--card)')
+    for (const n of rate.ticks(4))
+      label(width - right + 7, y(rate(n)), axisNumber(n), 'start').attr('fill', sea)
   } else if (wind) {
-    marks.push(
-      Plot.areaY(items, { x: 'x', y1: 0, y2: 'a', fill: accent, fillOpacity: 0.12 }),
-      Plot.areaY(items, { x: 'x', y1: 'a', y2: 'b', fill: blue, fillOpacity: 0.14 }),
-      Plot.lineY(items, { x: 'x', y: 'b', stroke: blue, strokeWidth: 1.4 }),
-      line('a', accent),
-    )
+    area('a', () => 0, accent, 0.12)
+    area('b', (d) => d.a, blue, 0.14)
+    line('b', blue, null, items, 1.4)
+    line('a', accent)
     // Auch eine einzelne Messung zwischen zwei Ausfällen muss sichtbar sein.
     for (const [k, color] of [
       ['a', accent],
@@ -479,33 +522,17 @@ function draw(el, series) {
       const isolated = items.filter(
         (d, i) => d[k] != null && items[i - 1]?.[k] == null && items[i + 1]?.[k] == null,
       )
-      if (isolated.length) marks.push(Plot.dot(isolated, { x: 'x', y: k, fill: color, r: 3 }))
+      for (const d of isolated) dot(d, k, 3, color)
     }
   } else {
-    const gradient = 'fill-' + key
-    marks.push(
-      Plot.areaY(items, { x: 'x', y1: y.domain()[0], y2: 'a', fill: `url(#${gradient})` }),
-      line('a', accent),
-      Plot.dot(items.slice(-1), { x: 'x', y: 'a', fill: accent, stroke: 'var(--card)', r: 5 }),
-    )
-    if (b) marks.push(line('b', blue, '7 5'))
-    if (items.length === 1 && b) marks.push(Plot.dot(items, { x: 'x', y: 'b', fill: blue, r: 4 }))
+    const loBound = y.domain()[0]
+    area('a', () => loBound, `url(#fill-${key})`)
+    line('a', accent)
+    dot(items.at(-1), 'a', 5, accent, 'var(--card)')
+    if (b) line('b', blue, '7 5')
+    if (items.length === 1 && b) dot(items[0], 'b', 4, blue)
   }
-  const svg = Plot.plot({
-    width,
-    height,
-    marginTop: 14,
-    marginLeft: left,
-    marginRight: right,
-    marginBottom: bottom,
-    x: { domain: [minX, maxX], axis: null, label: null },
-    y: { domain: y.domain(), axis: null, label: null },
-    marks,
-    style: { background: 'transparent', color: 'var(--muted)', fontFamily: 'inherit', fontSize: '11.5px' },
-  })
   el.replaceChildren(svg)
-  const layer = d3.select(svg)
-  layer.selectAll('text').attr('font-family', 'Manrope, system-ui, sans-serif')
   const grad = layer
     .append('defs')
     .append('linearGradient')
@@ -573,12 +600,11 @@ function draw(el, series) {
       return result
     },
     (g, d) => {
-      const vertical = y.copy().range([height - bottom, 14])
       const dot = (v, color, dx) => {
         if (v == null) return
         g.append('circle')
           .attr('cx', px(d.x + dx))
-          .attr('cy', vertical(v))
+          .attr('cy', y(v))
           .attr('r', 5)
           .attr('fill', color)
           .attr('stroke', 'var(--card)')

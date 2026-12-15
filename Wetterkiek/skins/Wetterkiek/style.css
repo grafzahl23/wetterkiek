@@ -1,9 +1,23 @@
 * {
   box-sizing: border-box;
 }
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --paper: #f3f6f9;
+  --card: #fff;
+  color-scheme: light;
+  scroll-padding-block: var(--safe-top) var(--safe-bottom);
+}
+/* Safari übernimmt die Farbe hinter der Statusleiste vom Dokument. */
+html,
+body {
+  background-color: var(--card);
+}
 body {
   margin: 0;
-  background: #c8d1d8;
   font:
     500 14px/1.5 Manrope,
     system-ui,
@@ -55,11 +69,12 @@ footer,
 }
 #frame {
   margin: auto;
+  /* Die Layoutgrenzen beziehen sich auf die nutzbare Breite neben der Kamera. */
+  padding-inline: var(--safe-left) var(--safe-right);
+  background: var(--paper);
   container-type: inline-size;
 }
 #page {
-  --paper: #f3f6f9;
-  --card: #fff;
   --line: #dfe7ed;
   --soft: #eff4f7;
   --ink: #122c41;
@@ -79,16 +94,18 @@ footer,
   --dune: #416a56;
   --disc: #fff6c4;
   --bird: #23516b;
-  color-scheme: light;
   color: var(--ink);
-  background: var(--paper);
   min-height: 100vh;
+  min-height: 100dvh;
   font-variant-numeric: tabular-nums;
 }
 @media (prefers-color-scheme: dark) {
-  #page {
+  :root {
     --paper: #0c1823;
     --card: #152635;
+    color-scheme: dark;
+  }
+  #page {
     --line: #294052;
     --soft: #203647;
     --ink: #f1f7fc;
@@ -108,7 +125,6 @@ footer,
     --dune: #193747;
     --disc: #e3efff;
     --bird: #142643;
-    color-scheme: dark;
   }
   .landscape {
     filter: brightness(0.79);
@@ -260,8 +276,23 @@ footer,
   margin-inline: auto;
 }
 header {
+  /* Nur der Hintergrund reicht über die seitlichen Schutzbereiche hinaus. */
+  margin-inline: calc(-1 * var(--safe-left)) calc(-1 * var(--safe-right));
+  padding-inline: var(--safe-left) var(--safe-right);
+  padding-top: var(--safe-top);
   background: var(--card);
   border-bottom: 1px solid var(--line);
+}
+/* Deckende Oberkante für die iOS-Webapp. Im Querformat bleibt die Höhe frei. */
+@media (display-mode: standalone) and (orientation: portrait) and (max-width: 710px) {
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+  :root {
+    scroll-padding-top: calc(var(--safe-top) + 45px);
+  }
 }
 .bar {
   min-height: 76px;
@@ -1325,7 +1356,7 @@ pre {
 footer {
   color: var(--muted);
   font-size: 12px;
-  padding-bottom: 24px;
+  padding-bottom: calc(24px + var(--safe-bottom));
 }
 @container (max-width:1100px) {
   .hero:before {
@@ -1460,7 +1491,7 @@ footer {
     background: var(--card);
     border-top: 1px solid var(--line);
     height: auto;
-    padding: 8px 4px max(9px, env(safe-area-inset-bottom));
+    padding: 8px calc(4px + var(--safe-right)) max(9px, var(--safe-bottom)) calc(4px + var(--safe-left));
     z-index: 5;
     gap: 0;
     justify-content: space-evenly;
@@ -1485,7 +1516,7 @@ footer {
     padding-block: 10px 16px;
   }
   footer {
-    padding-bottom: 90px;
+    padding-bottom: calc(90px + var(--safe-bottom));
   }
   .condition {
     right: 10px;

@@ -350,12 +350,14 @@ class WetterkiekGenerator(CheetahGenerator):
         today = publication.archive(db, model)
         index_url = publication.update_reports(self.generate_reports)
         assets = {}
-        resources = ('style.css', 'app.js', 'data.js', 'charts.js', 'links.js', 'live.js', 'icons.js',
-                     'landscape.js', 'manrope.woff2', 'OFL.txt', 'vendor/d3-7.9.0.min.js',
-                     'vendor/plot-0.6.17.min.js', 'vendor/D3-LICENSE.txt', 'vendor/Plot-LICENSE.txt')
+        resources = ('style.css', 'manrope.woff2', 'OFL.txt', 'vendor/d3.min.js', 'vendor/D3-LICENSE.txt')
         for resource in resources:
             p = source / resource
             assets[p.name] = publication.store(p.name, p.read_bytes())
+        # Eine gemeinsame Anfrage für die Anwendung; die Grafikbibliothek folgt separat.
+        scripts = ('data.js', 'charts.js', 'links.js', 'live.js', 'icons.js', 'landscape.js', 'app.js')
+        assets['app.js'] = publication.store(
+            'app.js', b'\n;\n'.join((source / name).read_bytes() for name in scripts))
         driver = self.config_dict.get('Station', {}).get('station_type', '').lower()
         mode = opts.get('diagnostics', 'auto').lower()
         if mode == 'auto':
@@ -395,8 +397,6 @@ class WetterkiekGenerator(CheetahGenerator):
 
     def html(self, source, data, assets):
         template = Template((source / 'index.html.tmpl').read_text(encoding='utf-8'))
-        scripts = ''.join(f'<script defer src="{url}"></script>\n'
-                          for key, url in assets.items() if key.endswith('.js') and key != 'app.js')
         rows = data['rows']
         stamp = rows[-1]['time'] if rows else ''
         current = dict(rows[-1]['v']) if rows else {}
@@ -425,6 +425,6 @@ class WetterkiekGenerator(CheetahGenerator):
             stamp=escape(self.text['stamp'] + ' ' + stamp[11:16]) if stamp else '–',
             time=escape(stamp.replace('T', ' ') or self.text['empty']),
             fallback=''.join(fallback), style=assets['style.css'], font=assets['manrope.woff2'],
-            scripts=scripts, app=assets['app.js'],
+            graphics=assets['d3.min.js'], app=assets['app.js'],
             data=encode(data).decode().replace('<', '\\u003c').replace('>', '\\u003e')
             .replace('&', '\\u0026')).encode()

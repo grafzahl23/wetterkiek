@@ -35,6 +35,7 @@ async function refreshWeather() {
     const panel = $('.diagnosis')
     const open = !!panel?.open
     const live = view <= 1 && !h.fixed && (!h.zoom || reset) && (h.period !== 4 || h.end === next.end)
+    if (live && last && !d3) await loadGraphics()
     let series, readings, comparison
     // Vergleich und Tabelle wechseln zusammen. Historische und geteilte
     // Stichtage bleiben fest; für den offenen Tag reicht der Stand aus dem HTML.

@@ -181,7 +181,7 @@ async function check(browser, site) {
   assert.match(await table.locator('.extra:visible').innerText(), /2024/)
   await select('reference', 2025)
   await select('which', 'rain')
-  await page.waitForSelector('svg[aria-label=plot], .graph svg')
+  await page.waitForSelector('.graph svg')
   assert.equal(await page.locator('#result .row p').count(), 2)
   assert.equal(await table.locator('th.years').count(), 0)
   assert.equal(await table.locator('.values').count(), 28)
@@ -703,9 +703,33 @@ async function liveUpdates(browser) {
   assert.equal(await page.evaluate(() => scrollY), currentScroll)
   await page.close()
 }
+async function delayedGraphics(browser) {
+  const page = await browser.newPage({ viewport: { width: 393, height: 852 } })
+  page.setDefaultTimeout(5000)
+  observeErrors(page)
+  let requests = 0
+  await page.route('**/d3.min.js*', (route) => {
+    requests++
+    return requests === 1 ? route.abort() : route.continue()
+  })
+  const url = `${origin}/wetterkiek/`
+  await page.goto(url + '#v=4')
+  await page.waitForSelector('pre')
+  assert.equal(requests, 0)
+  await page.click('[data-view="0"]')
+  await page.waitForSelector('[data-retry]')
+  assert.match(await page.locator('.temp').innerText(), /21,4/)
+  assert.match(await page.locator('.almanac').innerText(), /04:54/)
+  await page.click('[data-retry]')
+  await page.waitForSelector('.overview-charts .graph svg')
+  assert.equal(await page.locator('.overview-charts .graph svg').count(), 4)
+  assert.equal(requests, 2)
+  await page.close()
+}
 async function run() {
   const browser = await chromium.launch()
   try {
+    await delayedGraphics(browser)
     await liveUpdates(browser)
     for (const site of ['wetterkiek', 'en', 'us']) await check(browser, site)
     await interactions(browser)

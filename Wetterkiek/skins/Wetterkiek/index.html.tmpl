@@ -2,13 +2,18 @@
 <html lang="$lang">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#152635">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <title>$title</title>
   <style>@font-face{font-family:Manrope;src:url("$font") format("woff2");font-weight:200 800;font-display:swap}</style>
   <link rel="stylesheet" href="$style">
+  <link rel="preload" href="$font" as="font" type="font/woff2" crossorigin>
+  <script defer src="$app" data-graphics="$graphics"></script>
   <script type="application/json" id="weather-data">$data</script>
-  $scripts
-  <script defer src="$app"></script>
 </head>
 <body>
   <div id="frame"><div id="page">

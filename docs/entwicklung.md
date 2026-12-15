@@ -6,7 +6,16 @@
 
 - `Wetterkiek/install.py` enthält Versionsnummer, Dateiliste und die Vorgaben für `WetterkiekReport`.
 - `Wetterkiek/bin/user/wetterkiek.py` erstellt die statische Ausgabe und nutzt den WeeWX-Cheetah-Generator für Klimaberichte. `wetterkiek_data.py` übernimmt Einheiten, Archivtage und Statistik, `wetterkiek_weather.py` Almanach, lokale Motive und den optionalen Modellabruf.
-- `Wetterkiek/skins/Wetterkiek/` enthält Vorlagen, Sprachen und Browsercode. `app.js` steuert die Ansichten, `data.js` die Statistik, `charts.js` die Diagramme, `live.js` die Aktualisierung und `links.js` die teilbare Auswahl. Es gibt keinen Frontend-Build.
+- `Wetterkiek/skins/Wetterkiek/` enthält Vorlagen, Sprachen und Browsercode. `app.js` steuert die Ansichten, `data.js` die Statistik, `charts.js` die Diagramme, `live.js` die Aktualisierung und `links.js` die teilbare Auswahl. Der Generator fasst die Skripte in einer Datei zusammen.
+
+Die aktuelle Übersicht erscheint unabhängig von der Grafikbibliothek. Diagramme und Kalender verwenden ein lokal mitgeliefertes D3-Modul. Nur bei Änderungen an der Funktionsauswahl in `tools/d3.js` oder den Abhängigkeiten muss es neu gebaut werden:
+
+```sh
+npm ci --prefix tools
+npm run build --prefix tools
+```
+
+Das erzeugte `vendor/d3.min.js` gehört ins Repository. Für den Stationsbetrieb und den Paketbau genügt Python. Der Webserver muss `.js` mit einem JavaScript-Medientyp ausliefern.
 
 ### Datenfluss
 
@@ -42,7 +51,7 @@ Nach Änderungen an Skin oder Generator den Installations- und Berichtsaufruf wi
 
 ```sh
 python package.py
-WETTERKIEK_PACKAGE=Wetterkiek-1.5.0.zip python -m pytest -q tests
+WETTERKIEK_PACKAGE=Wetterkiek-1.5.1.zip python -m pytest -q tests
 python tests/verify.py
 node tests/statistics.cjs
 ```

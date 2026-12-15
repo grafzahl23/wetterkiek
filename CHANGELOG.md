@@ -1,5 +1,11 @@
 # Versionshinweise
 
+## 1.5.1 · 15. Dezember 2026
+
+- Auf dem iPhone reichen Hintergrund und Kopfzeile im Hell- und Dunkelmodus bis an die Bildschirmränder. Inhalte und Navigation halten im Hoch- und Querformat Abstand zu Kamera und Home-Indikator. In der Webapp bleibt die kompakte Kopfzeile im Hochformat oben sichtbar.
+- Die Übersicht zeigt aktuelle Messwerte, Wetterbild und Almanach, während die Tagesdiagramme laden. Für die Grafiken wird nur noch eine kompakte Auswahl von D3-Funktionen übertragen. Wetterkiek fasst außerdem die eigenen Skripte zu einem Abruf zusammen.
+- Beim direkten Öffnen eines Klimaberichts wird die Grafikbibliothek nicht geladen.
+
 ## 1.5.0 · 15. Dezember 2026
 
 - Die Vergleichstabelle unter dem Diagramm zeigt Monats- oder Tageswerte, Referenz und Abweichung. Sie folgt der Auswahl, dem Zoom und der Markierung im Diagramm.

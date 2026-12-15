@@ -1,0 +1,16 @@
+{
+  "private": true,
+  "scripts": {
+    "build": "esbuild d3.js --bundle --format=esm --minify --outfile=../Wetterkiek/skins/Wetterkiek/vendor/d3.min.js"
+  },
+  "devDependencies": {
+    "d3-array": "3.2.5",
+    "d3-color": "3.1.1",
+    "d3-interpolate": "3.0.2",
+    "d3-scale": "4.0.3",
+    "d3-scale-chromatic": "3.1.1",
+    "d3-selection": "3.0.1",
+    "d3-shape": "3.2.1",
+    "esbuild": "0.28.2"
+  }
+}

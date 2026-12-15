@@ -1,5 +1,20 @@
 'use strict'
 const station = JSON.parse(document.getElementById('weather-data').textContent)
+const graphicsURL = new URL(document.currentScript.dataset.graphics, document.baseURI)
+let d3, graphicsRequest
+function loadGraphics() {
+  // Ein fehlgeschlagener Modulimport kann im Browser zwischengespeichert bleiben.
+  graphicsRequest ??= import(graphicsURL.href)
+    .then((module) => {
+      d3 = module
+    })
+    .catch((error) => {
+      graphicsRequest = null
+      graphicsURL.searchParams.set('retry', Date.now())
+      throw error
+    })
+  return graphicsRequest
+}
 const T = station.text
 const $ = (selector) => document.querySelector(selector)
 const main = $('main')
@@ -93,6 +108,7 @@ function almanac() {
   </section>`
 }
 function spark(field) {
+  if (!d3) return ''
   if (station.rows.length === 1 && station.rows[0].t - station.rows[0].seconds > station.today.start)
     return ''
   const rain = field === 'rain'
@@ -394,9 +410,10 @@ async function showHistory(id) {
     'beforeend',
     `<div class="history-area">${historyControls()}<div id="result" aria-live="polite"></div></div>`,
   )
-  if (view === 0 || h.period === TODAY) {
-    const rows = await loadDay(station.today)
-    if (id !== sequence) return
+  const today = view === 0 || h.period === TODAY
+  const [rows] = await Promise.all([today ? loadDay(station.today) : null, loadGraphics()])
+  if (id !== sequence) return
+  if (today) {
     station.rows = rows
     if (!view) updateDashboard()
   }
@@ -762,7 +779,7 @@ async function render() {
     if (view <= 1) await showHistory(id)
     else {
       main.innerHTML = '<div id="result" aria-live="polite"></div>'
-      const index = await load(station.index)
+      const [index] = await Promise.all([load(station.index), view === 4 ? null : loadGraphics()])
       if (id !== sequence) return
       const years = Object.keys(index.years).sort().reverse()
       if (!years.includes(compareState.year)) compareState.year = years[0]
