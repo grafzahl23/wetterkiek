@@ -6,7 +6,7 @@ from datetime import datetime
 import weewx
 import weewx.units as units
 from weeutil.weeutil import archiveDaySpan
-from weewx.wxformulas import dewpointC
+from weewx.wxformulas import apptempC, dewpointC
 
 FIELDS = ('outTemp', 'dewpoint', 'outHumidity', 'barometer', 'windSpeed',
           'windDir', 'windGust', 'rain', 'rainRate', 'radiation', 'UV')
@@ -50,6 +50,16 @@ class Model:
             fmt = units.get_format_string(formatter, self.converter, field)
             digits = re.search(r'\.(\d+)f', fmt)
             self.digits[field] = int(digits[1]) if digits else 0
+
+    def apparent_temperature(self, record):
+        """Aktueller Schattenwert; die Berechnung erwartet °C und m/s."""
+        if any(valid(k, record.get(k)) is None for k in ('outTemp', 'outHumidity', 'windSpeed')):
+            return None
+        temp = units.convert(units.as_value_tuple(record, 'outTemp'), 'degree_C')[0]
+        wind = units.convert(units.as_value_tuple(record, 'windSpeed'), 'meter_per_second')[0]
+        apparent = valid('outTemp', apptempC(temp, record['outHumidity'], wind))
+        if apparent is not None:
+            return self.converter.convert((apparent, 'degree_C', 'group_temperature'))[0]
 
     def normalize(self, record):
         values = {}

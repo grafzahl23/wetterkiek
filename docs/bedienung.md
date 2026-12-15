@@ -6,7 +6,11 @@
 
 Oben steht die **Zeit der letzten Archivmessung** in Stationszeit. Wird der Datenstand zu alt, wechselt die Markierung von Grün auf Orange und der Kopf nennt das Datum der letzten Messung. Ein Klick auf diesen Hinweis lädt die Seite neu. Wie schnell die Anzeige umschaltet, regelt die [Warnschwelle](konfiguration.md#berichtsintervall-und-warnschwelle).
 
-Das Wetterbild zeigt Temperatur, Tagesmaximum, Tagesminimum und Taupunkt. Die vier Startdiagramme zeigen **„Heute“ von 00:00 Uhr in Stationszeit bis zur letzten Messung**. Die kleinen Kurven der Kacheln beziehen sich ebenfalls auf den laufenden Archivtag. Die Regenkachel zeigt die bisherige Tagessumme.
+**Automatische Aktualisierung:** Solange die Seite sichtbar ist, prüft sie alle 60 Sekunden auf neue Messungen, bei Rückkehr aus einem anderen Tab sofort. Übersicht, laufende Verläufe und die geöffnete Stationsdiagnose übernehmen neue Werte ohne Neuladen. Bei unterbrochener Verbindung oder einem noch laufenden Upload bleibt der letzte gültige Stand sichtbar. Zoom und Markierungen bleiben innerhalb des verfügbaren Zeitraums erhalten. „Heute“ wechselt mit dem ersten Intervall des nächsten Archivtages zum neuen Tag.
+
+Das Wetterbild zeigt Temperatur, Tagesmaximum, Tagesminimum und Taupunkt. **„Gefühlt“** ist eine Schätzung für den Schatten. WeeWX berechnet sie mit `apptempC` aus der Lufttemperatur, der relativen Feuchte und der Windgeschwindigkeit des letzten Archivintervalls. Direkte Sonnenstrahlung geht nicht ein. Fehlt ein Eingangswert, entfällt die Anzeige.
+
+Die vier Startdiagramme zeigen **„Heute“ von 00:00 Uhr in Stationszeit bis zur letzten Messung**. Die kleinen Kurven der Kacheln beziehen sich ebenfalls auf den laufenden Archivtag. Die Regenkachel zeigt die bisherige Tagessumme.
 
 Über **„Zum Verlauf“** wechselst du zur Zeitraumwahl. Ein Klick oder Tipp auf eine Messkachel öffnet dort direkt die passende Messgröße.
 
@@ -33,6 +37,20 @@ Auf der Seite [„Verlauf“](bilder/verlauf.png) stehen die Diagramme auch auf 
 **Tastatur:** Mit Tab ins Diagramm springen, mit Pfeiltasten navigieren, mit Enter markieren. Umschalt + Pfeiltaste wählt einen Bereich, Enter zoomt, Escape hebt die Auswahl auf. Pos1 und Ende springen an die Ränder.
 
 Bis einschließlich sieben Tagen erscheinen die archivierten Intervalle, bei längeren Zeiträumen Tageswerte. Die Temperatur wird über die tatsächlich belegte Zeit gemittelt. Niederschlag wird summiert; die Regenrate ist eine Intensität, bei Tageswerten die Spitzenrate. Windpfeile zeigen, **woher** der Wind kommt. Für die mittlere Richtung werden Dauer und Windgeschwindigkeit berücksichtigt. Bei Windstille bleibt die Richtung leer.
+
+### Wind und Böen
+
+Die **türkise Linie** zeigt den zeitlich gewichteten Mittelwind, die **blaue Linie** die stärkste gemessene Böe im selben Zeitraum. Je breiter das Band zwischen beiden ist, desto stärker heben sich die Böen vom mittleren Wind ab. Beim Antippen siehst du die Werte und bei zusammengefassten Messungen auch die Uhrzeit der stärksten Böe.
+
+| Sichtbarer Zeitraum | Auflösung bei minütlicher Messung |
+|---|---|
+| Bis 2 Stunden | Einzelne Messungen |
+| Über 2 bis 6 Stunden | 5 Minuten |
+| Über 6 bis 25 Stunden | 10 Minuten |
+| Längere Verläufe mit Archivintervallen | 1 Stunde |
+| Verläufe mit Tageswerten | 1 Tag |
+
+Beim Zoomen wird das Band aus den Messungen im Ausschnitt neu berechnet. Gröbere Archivintervalle werden nicht künstlich unterteilt. Messlücken unterbrechen das Band. Die Statistik unter dem Diagramm beruht auf den Archivwerten vor der Zusammenfassung.
 
 ### Niederschlagsmenge und Regenrate
 

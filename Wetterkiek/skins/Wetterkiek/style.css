@@ -421,6 +421,30 @@ main {
   padding: 9px 0 0 9px;
   font-weight: 500;
 }
+.felt {
+  border-left: 1px solid #ffffff5e;
+  padding-left: 22px;
+  margin-left: 28px;
+  font-size: 16px;
+  letter-spacing: 0;
+  line-height: 1.35;
+  color: #dbf0fa;
+}
+.felt b {
+  display: block;
+  color: white;
+  font-size: 29px;
+  font-weight: 650;
+  letter-spacing: -0.7px;
+  white-space: nowrap;
+}
+footer a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+footer a:hover {
+  color: var(--sea);
+}
 .extremes {
   gap: 20px;
   font-size: 15px;
@@ -778,6 +802,13 @@ select {
   .overview-charts .chart-key {
     gap: 6px;
   }
+  .overview-charts .wind-chart .chart-key {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .overview-charts .wind-chart .direction-key {
+    margin-left: 2px;
+  }
   .overview-charts .chart-key span:not(.direction-key) {
     margin-right: 4px;
   }
@@ -810,6 +841,11 @@ select {
 }
 .chart-key .dash {
   border-top: 3px dashed var(--blue);
+}
+.chart-key .gust {
+  border-top: 2px solid var(--blue);
+  height: 8px;
+  background: color-mix(in srgb, var(--blue) 16%, transparent);
 }
 .wind-explainer {
   display: flex;
@@ -1747,6 +1783,20 @@ input[type='date'] {
 @container (max-width:710px) {
   .bar .brand {
     max-width: calc(100% - 112px);
+  }
+  .temp:has(.felt) {
+    font-size: min(15cqw, 61px);
+  }
+  .hero:has(.felt):before {
+    background: linear-gradient(90deg, #0b2d49ef, #0b2d49a6 min(72%, 290px), transparent 98%);
+  }
+  .felt {
+    margin-left: 4cqw;
+    padding-left: 4cqw;
+    font-size: 13px;
+  }
+  .felt b {
+    font-size: min(6cqw, 23px);
   }
   .period button {
     min-width: max-content;

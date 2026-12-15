@@ -71,22 +71,26 @@ function statistics(field, series) {
      ${series.partial || s.partial ? `<span class="note">${T.partial}</span>` : ''}`
 }
 
-function chartCard(key, series, detail) {
+function chartCard(key, series, detail, raw = series) {
   const [a, b] = groups[key],
     wind = key === 'windSpeed',
     rain = key === 'rain'
   const heading = key === 'supplyVoltage' ? T.power : chartName(key)
+  const resolution = !series.short ? T.dailyWind : series.windMinutes ? `${series.windMinutes} min` : ''
   const legend = rain
     ? `<span><i class="rain-total"></i>${T.accumulated} (${station.units.rain})</span>
     <span><i class="rate-key"></i>${series.short ? T.names[8] : T.maximumRate} (${station.units.rainRate})</span>`
-    : `<span><i></i>${station.names[a]}</span>${b ? `<span><i class="dash"></i>${station.names[b]}</span>` : ''}
-    ${station.units[a]}${wind ? `<span class="direction-key" title="${T.arrows}"><svg viewBox="-8 -10 16 20" aria-hidden="true"><path d="M0 -9L6 7L0 4L-6 7Z" fill="var(--sea)"/></svg>${station.names.windDir}</span>` : ''}`
+    : wind
+      ? `<span><i></i>${T.meanWind}</span><span><i class="gust"></i>${T.peakGust}</span>
+      <span>${station.units[a]}${resolution ? ` · ${resolution}` : ''}</span>
+      <span class="direction-key" title="${T.arrows}"><svg viewBox="-8 -10 16 20" aria-hidden="true"><path d="M0 -9L6 7L0 4L-6 7Z" fill="var(--sea)"/></svg>${station.names.windDir}</span>`
+      : `<span><i></i>${station.names[a]}</span>${b ? `<span><i class="dash"></i>${station.names[b]}</span>` : ''} ${station.units[a]}`
   return `<section class="panel ${wind ? 'wind-chart' : ''}">
     <div class="row"><h2 class="chart-title">${icon(symbols[key])}${esc(heading)}</h2>
     <div class="chart-key">${legend}</div></div>
     <div class="graph" tabindex="0" data-chart="${key}" aria-label="${esc(heading)}, ${T.keys}. ${T.zoomKeys}"></div>
     ${wind ? `<p class="wind-explainer">${icon('compass')}${T.arrows}</p>` : ''}
-    ${detail ? statistics(detail, series) : ''}</section>`
+    ${detail ? statistics(detail, raw) : ''}</section>`
 }
 
 // Ein gemeinsamer Wertezeiger für alle Reihen; Auswahl bleibt unabhängig von der Achsendichte.
@@ -158,6 +162,7 @@ function cursor(el, series, points, x, describe, selected) {
   }
   function clear() {
     delete el.dataset.pin
+    delete el.dataset.selecting
     drag = anchor = null
     hide()
   }
@@ -174,7 +179,8 @@ function cursor(el, series, points, x, describe, selected) {
           ? dateLabel(p.key)
           : (p.label ?? T.empty)
     tip.classList.remove('pinned')
-    tip.firstElementChild.textContent = `${label(points[Math.min(a, b)])} – ${label(points[Math.max(a, b)])}`
+    const first = points[Math.min(a, b)].p
+    tip.firstElementChild.textContent = `${label({ p: first.firstRow ?? first })} – ${label(points[Math.max(a, b)])}`
     tip.hidden = false
     positionTip((x(points[a]) + x(points[b])) / 2)
     overlay
@@ -194,7 +200,7 @@ function cursor(el, series, points, x, describe, selected) {
       pin(b)
       return
     }
-    zoomChart(el, series, valid[0].p, valid.at(-1).p)
+    zoomChart(el, series, valid[0].p.firstRow ?? valid[0].p, valid.at(-1).p)
   }
   prev.onclick = () => pin(k - 1)
   next.onclick = () => pin(k + 1)
@@ -204,6 +210,7 @@ function cursor(el, series, points, x, describe, selected) {
   }
   el.onpointerdown = (e) => {
     if (!e.isPrimary || e.button !== 0 || tip.contains(e.target)) return
+    delete el.dataset.selecting
     anchor = null
     drag = { id: e.pointerId, start: nearest(e), x: e.clientX }
     el.setPointerCapture(e.pointerId)
@@ -232,7 +239,12 @@ function cursor(el, series, points, x, describe, selected) {
   el.onfocus = () => {
     if (!drag && !pinned() && el.matches(':focus-visible')) show(k)
   }
-  el.onpointerleave = el.onblur = () => {
+  el.onblur = () => {
+    delete el.dataset.selecting
+    anchor = null
+    if (!pinned() && !drag) hide()
+  }
+  el.onpointerleave = () => {
     if (!pinned() && !drag && anchor == null) hide()
   }
   el.onkeydown = (e) => {
@@ -245,15 +257,18 @@ function cursor(el, series, points, x, describe, selected) {
     if (dest !== undefined) {
       e.preventDefault()
       if (e.shiftKey) {
+        el.dataset.selecting = ''
         anchor ??= k
         k = Math.max(0, Math.min(points.length - 1, dest))
         shade(anchor, k)
       } else {
+        delete el.dataset.selecting
         anchor = null
         show(dest)
       }
     } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault()
+      delete el.dataset.selecting
       if (anchor != null) zoom(anchor, k)
       else if (pinned()) clear()
       else pin(k)
@@ -327,7 +342,7 @@ function draw(el, series) {
   const [lo = 0, hi = 0] = d3.extent(numbers)
   const y = d3
     .scaleLinear()
-    .domain([rain ? 0 : cmp ? Math.min(lo, 0) : lo === hi ? lo - 1 : lo, cmp ? Math.max(hi, 0) : hi])
+    .domain([rain || wind ? 0 : cmp ? Math.min(lo, 0) : lo === hi ? lo - 1 : lo, cmp ? Math.max(hi, 0) : hi])
     .nice(4)
   if (y.domain()[0] === y.domain()[1]) y.domain([0, 1])
   const rate = d3
@@ -447,6 +462,23 @@ function draw(el, series) {
         tickFormat: (n) => axisNumber(rate.invert(n)),
       }),
     )
+  } else if (wind) {
+    marks.push(
+      Plot.areaY(items, { x: 'x', y1: 0, y2: 'a', fill: accent, fillOpacity: 0.12 }),
+      Plot.areaY(items, { x: 'x', y1: 'a', y2: 'b', fill: blue, fillOpacity: 0.14 }),
+      Plot.lineY(items, { x: 'x', y: 'b', stroke: blue, strokeWidth: 1.4 }),
+      line('a', accent),
+    )
+    // Auch eine einzelne Messung zwischen zwei Ausfällen muss sichtbar sein.
+    for (const [k, color] of [
+      ['a', accent],
+      ['b', blue],
+    ]) {
+      const isolated = items.filter(
+        (d, i) => d[k] != null && items[i - 1]?.[k] == null && items[i + 1]?.[k] == null,
+      )
+      if (isolated.length) marks.push(Plot.dot(isolated, { x: 'x', y: k, fill: color, r: 3 }))
+    }
   } else {
     const gradient = 'fill-' + key
     marks.push(
@@ -518,6 +550,8 @@ function draw(el, series) {
       }
       const result = [p.time ? timeLabel(p.time) : p.key ? dateLabel(p.key) : T.empty]
       if (p.gap && !p.stats) return [...result, T.empty]
+      if (wind && p.firstRow && p.firstRow.t !== p.t)
+        result[0] = `${dateLabel(p.firstRow.time)} · ${p.firstRow.time.slice(11, 16)}–${p.time.slice(11, 16)} ${p.time.slice(19)}`
       if (rain) result.push(`${T.accumulated}: ${unit('rain', amount)}`)
       for (const f of groups[key]) {
         const name =
@@ -529,7 +563,10 @@ function draw(el, series) {
               ? T.maximumRate
               : station.names[f]
         const partial = p.stats && (p.gap || p.stats[f]?.n !== p.stop - p.start)
-        result.push(`${name}: ${showValue(f, p.v[f])}${partial && p.v[f] != null ? ' · ' + T.partial : ''}`)
+        const gustTime = f === 'windGust' && p.stats?.windGust?.high
+        result.push(
+          `${name}: ${showValue(f, p.v[f])}${gustTime ? ' · ' + gustTime.slice(11, 16) : ''}${partial && p.v[f] != null ? ' · ' + T.partial : ''}`,
+        )
       }
       return result
     },

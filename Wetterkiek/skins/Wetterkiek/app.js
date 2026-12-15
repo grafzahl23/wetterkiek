@@ -43,7 +43,7 @@ const dateLabel = (s, options = { dateStyle: 'medium' }) =>
   new Date(s.slice(0, 10) + 'T12:00Z').toLocaleDateString(lang, { ...options, timeZone: 'UTC' })
 const shortDate = (s) => dateLabel(s, { month: '2-digit', day: '2-digit' })
 const timeLabel = (s) => `${dateLabel(s)} · ${s.slice(11, 16)} ${s.slice(19)}`
-const last = station.rows.at(-1)
+let last = station.rows.at(-1)
 const viewIcons = ['Übersicht', 'Verlauf', 'Vergleich', 'Kalender', 'Klimaberichte']
 const overview = ['outTemp', 'windSpeed', 'rain', 'barometer']
 const heading = (page, subtitle) =>
@@ -96,7 +96,9 @@ function spark(field) {
   if (station.rows.length === 1 && station.rows[0].t - station.rows[0].seconds > station.today.start)
     return ''
   const rain = field === 'rain'
-  const rows = intervals(station.rows, station.today.start, last.t)
+  let rows = intervals(station.rows, station.today.start, last.t)
+  if (field === 'windSpeed')
+    rows = windSeries({ points: rows, short: true, from: station.today.start, to: last.t }).points
   const values = rain ? cumulativeRain(rows) : rows.map((r) => r.v[field])
   const hi = d3.max(values)
   if (hi == null) return ''
@@ -161,7 +163,11 @@ function dashboard() {
   return `<section class="hero">${landscape({ ...w, kind })}<div class="heroCopy">
     <h1 class="place">${icon('pin')}${esc(station.location || station.name)}</h1>
     <div class="date">${dateLabel(last.time, { dateStyle: 'full' })}</div>
-    <div class="temp">${fmt('outTemp', v.outTemp)}<small>${station.units.outTemp}</small></div>
+    <div class="temp">${fmt('outTemp', v.outTemp)}<small>${station.units.outTemp}</small>${
+      station.feelsLike == null
+        ? ''
+        : `<span class="felt" title="${esc(T.feelsHint)}">${T.feelsLike}<b>${unit('outTemp', station.feelsLike)}</b></span>`
+    }</div>
     <div class="extremes"><span title="${T.high}">${icon('up')}${unit('outTemp', today.outTemp?.max)}</span>
     <span title="${T.low}">${icon('down')}${unit('outTemp', today.outTemp?.min)}</span>
     <span class="dew">${icon('drop')}${T.names[1]} ${unit('dewpoint', v.dewpoint)}</span></div>
@@ -230,81 +236,85 @@ const sparkObserver = new ResizeObserver((entries) => {
     spark.style.visibility = space < spark.getBoundingClientRect().width + 34 ? 'hidden' : 'visible'
   }
 })
-const observer = new ResizeObserver((entries) => {
-  for (const { target } of entries) {
-    if (!target.isConnected || target.clientWidth === Number(target.dataset.drawnWidth)) continue
-    // Beim Einfügen des SVG ändert sich die Höhe. Eine zweite Zeichnung
-    // würde direkt danach die gerade gewählte Messung wieder ausblenden.
-    target.dataset.drawnWidth = target.clientWidth
-    draw(target, graphs.get(target))
-  }
-})
-function observe(series) {
+function drawSized(target) {
+  if (!target.isConnected || target.clientWidth === Number(target.dataset.drawnWidth)) return
+  // Beim Einfügen des SVG ändert sich die Höhe. Eine zweite Zeichnung
+  // würde direkt danach die gerade gewählte Messung wieder ausblenden.
+  target.dataset.drawnWidth = target.clientWidth
+  draw(target, graphs.get(target))
+}
+const observer = new ResizeObserver((entries) => entries.forEach(({ target }) => drawSized(target)))
+function observe(series, wind) {
   main.querySelectorAll('#result .graph').forEach((el) => {
-    restorePin(el, series)
-    graphs.set(el, series)
+    const data = el.dataset.chart === 'windSpeed' ? wind : series
+    restorePin(el, data)
+    graphs.set(el, data)
     observer.observe(el)
   })
 }
 let diagnosticZoom
+async function diagnosticData(source) {
+  const end = source.today.last
+  const [records, weather] = await Promise.all([
+    loadParts(source.diagnostics, end - 86400, end, true),
+    recentRows(source),
+  ])
+  const readings = new Map(
+    records.map(([t, ...values]) => [t, Object.fromEntries(diagnostics.map((k, i) => [k, values[i]]))]),
+  )
+  return weather.map((row) => ({ ...row, v: readings.get(row.t) ?? {} }))
+}
 async function showDiagnostics(panel) {
   const body = panel.querySelector('.diagnostic-body')
   body.textContent = T.load
   try {
-    const [records, weather] = await Promise.all([
-      loadParts(station.diagnostics, last.t - 86400, last.t, true),
-      recentRows(),
-    ])
-    if (!panel.isConnected) return
-    const readings = new Map(
-      records.map(([t, ...values]) => [t, Object.fromEntries(diagnostics.map((k, i) => [k, values[i]]))]),
-    )
-    const rows = weather.map((row) => ({ ...row, v: readings.get(row.t) ?? {} }))
-    const has = (key) => rows.some((row) => row.v[key] != null)
-    const current = diagnostics.filter(has).map((key) => [key, rows.findLast((r) => r.v[key] != null)])
-    const keys = []
-    if (has('rxCheckPercent')) {
-      current.splice(1, 0, [
-        'rxCheckPercent',
-        d3.least(
-          rows.filter((r) => r.v.rxCheckPercent != null),
-          (r) => r.v.rxCheckPercent,
-        ),
-        T.weakest,
-      ])
-      keys.push('rxCheckPercent')
-    }
-    if (has('supplyVoltage')) {
-      groups.supplyVoltage = has('referenceVoltage')
-        ? ['supplyVoltage', 'referenceVoltage']
-        : ['supplyVoltage']
-      keys.push('supplyVoltage')
-    } else if (has('referenceVoltage')) keys.push('referenceVoltage')
-    const { from, to } = diagnosticZoom ?? { from: last.t - 86400, to: last.t }
-    const points = intervals(
-      rows.filter((r) => r.t >= from && r.t <= to),
-      from,
-      to,
-    )
-    const series = { short: true, from, to, points, diagnostic: true }
-    body.innerHTML = `<div class="readings">${
-      current
-        .map(([key, row, name]) => {
-          const v = row.v[key]
-          return `<div>${name ?? station.names[key]}<strong>${key === 'txBatteryStatus' ? (v ? T.lowBattery : T.ok) : unit(key, v)}</strong><small>${timeLabel(row.time)}</small></div>`
-        })
-        .join('') || T.empty
-    }</div>
-    ${diagnosticZoom ? `<button class="link" data-diag-reset>${T.reset}</button>` : ''}
-    <div class="charts">${keys.map((key) => chartCard(key, series)).join('')}</div>`
-    body.querySelectorAll('.graph').forEach((el) => {
-      restorePin(el, series)
-      graphs.set(el, series)
-      observer.observe(el)
-    })
+    const rows = await diagnosticData(station)
+    if (panel.isConnected && rows.at(-1)?.t === last.t) displayDiagnostics(body, rows)
   } catch (error) {
     body.innerHTML = `<p class="note">${T.error} <button data-diag-retry>${T.retry}</button></p>`
   }
+}
+function displayDiagnostics(body, rows) {
+  const has = (key) => rows.some((row) => row.v[key] != null)
+  const current = diagnostics.filter(has).map((key) => [key, rows.findLast((r) => r.v[key] != null)])
+  const keys = []
+  if (has('rxCheckPercent')) {
+    current.splice(1, 0, [
+      'rxCheckPercent',
+      d3.least(
+        rows.filter((r) => r.v.rxCheckPercent != null),
+        (r) => r.v.rxCheckPercent,
+      ),
+      T.weakest,
+    ])
+    keys.push('rxCheckPercent')
+  }
+  if (has('supplyVoltage')) {
+    groups.supplyVoltage = has('referenceVoltage') ? ['supplyVoltage', 'referenceVoltage'] : ['supplyVoltage']
+    keys.push('supplyVoltage')
+  } else if (has('referenceVoltage')) keys.push('referenceVoltage')
+  const { from, to } = diagnosticZoom ?? { from: last.t - 86400, to: last.t }
+  const points = intervals(
+    rows.filter((r) => r.t >= from && r.t <= to),
+    from,
+    to,
+  )
+  const series = { short: true, from, to, points, diagnostic: true }
+  body.innerHTML = `<div class="readings">${
+    current
+      .map(([key, row, name]) => {
+        const v = row.v[key]
+        return `<div>${name ?? station.names[key]}<strong>${key === 'txBatteryStatus' ? (v ? T.lowBattery : T.ok) : unit(key, v)}</strong><small>${timeLabel(row.time)}</small></div>`
+      })
+      .join('') || T.empty
+  }</div>
+    ${diagnosticZoom ? `<button class="link" data-diag-reset>${T.reset}</button>` : ''}
+    <div class="charts">${keys.map((key) => chartCard(key, series)).join('')}</div>`
+  body.querySelectorAll('.graph').forEach((el) => {
+    restorePin(el, series)
+    graphs.set(el, series)
+    observer.observe(el)
+  })
 }
 function graphTools(zoom, range = '') {
   return `<div class="graph-tools"><span>${T.gestures}</span>${
@@ -358,6 +368,16 @@ function historyControls() {
     }
     ${fromCalendar ? `<button class="link" data-back>${T.back}</button>` : ''}`
 }
+function updateDashboard() {
+  const expanded = $('#rain-details')?.hidden === false
+  sparkObserver.disconnect()
+  $('.overview').innerHTML = dashboard()
+  if (expanded && $('#rain-details')) {
+    $('#rain-details').hidden = false
+    $('.rain-info').setAttribute('aria-expanded', 'true')
+  }
+  main.querySelectorAll('.card').forEach((el) => sparkObserver.observe(el))
+}
 async function showHistory(id) {
   const h = historyState
   if (view || !$('.overview'))
@@ -374,14 +394,17 @@ async function showHistory(id) {
     const rows = await loadDay(station.today)
     if (id !== sequence) return
     station.rows = rows
-    if (!view) {
-      $('.overview').innerHTML = dashboard()
-      main.querySelectorAll('.card').forEach((el) => sparkObserver.observe(el))
-    }
+    if (!view) updateDashboard()
   }
   const series = await historyData(h.period, h.start, h.end, h.zoom, h.fixed)
   if (id !== sequence) return
+  displayHistory(series)
+  if (!view) setupDiagnostics()
+}
+function displayHistory(series) {
+  const h = historyState
   const keys = view && h.field ? [chartGroup(h.field)] : overview
+  const wind = keys.includes('windSpeed') ? windSeries(series) : null
   const label = (s) => (s.includes('T') ? timeLabel(s) : dateLabel(s))
   const range = `${label(series.first)} – ${label(series.last)}`
   $('#result').innerHTML = `${
@@ -393,9 +416,12 @@ async function showHistory(id) {
     ${!view && h.period === 4 ? `<p class="note">${T.fixed}: ${range}</p>` : ''}
     ${graphTools(h.zoom, view ? '' : range)}
     <div class="charts ${view ? 'history-charts' : 'overview-charts'}">
-    ${keys.map((key) => chartCard(key, series, view ? h.field || key : null)).join('')}</div>`
-  observe(series)
-  if (!view && station.diagnostics.length) {
+    ${keys.map((key) => chartCard(key, key === 'windSpeed' ? wind : series, view ? h.field || key : null, series)).join('')}</div>`
+  observe(series, wind)
+}
+function setupDiagnostics() {
+  if (!station.diagnostics.length) $('.diagnosis')?.remove()
+  else if (!$('.diagnosis')) {
     $('.history-area').insertAdjacentHTML(
       'beforeend',
       `<details class="diagnosis panel"><summary>${T.diagnosis} · ${T.periods[0]}</summary><div class="diagnostic-body"></div></details>`,
@@ -567,7 +593,6 @@ const systemNavigation = $('nav')
 systemNavigation.innerHTML = T.views
   .map((v, i) => `<button data-view="${i}">${icon(viewIcons[i])}${v}</button>`)
   .join('')
-$('#zone').textContent = `${T.credit} · ${station.zone}`
 function updateStamp(now = Date.now()) {
   const stale = !last || now / 1000 - last.t >= station.stale * 60
   const stamp = $('.stamp')
@@ -582,7 +607,6 @@ function updateStamp(now = Date.now()) {
 }
 updateStamp()
 setInterval(() => updateStamp(), 30000)
-document.addEventListener('visibilitychange', () => updateStamp())
 $('.stamp').onclick = () => {
   if ($('.stamp').classList.contains('stale')) location.reload()
 }
@@ -744,3 +768,4 @@ $('#share').textContent = T.copy
 $('#share').hidden = !last
 openView()
 window.addEventListener('hashchange', openView)
+startLiveUpdates()

@@ -6,25 +6,25 @@
 
 1. Prüfe, dass WeeWX 5 läuft und Archivdaten schreibt. `weectl --version` muss zu der Installation gehören, die auch den Dienst ausführt. Bei einer virtuellen Umgebung diese zuerst aktivieren.
 2. Sichere `weewx.conf`. Verwende für `--config` immer den **absoluten** Pfad deiner Station.
-3. Lade aus dem [Release](https://github.com/grafzahl23/wetterkiek/releases/tag/v1.3.1) `Wetterkiek-1.3.1.zip` und `Wetterkiek-1.3.1.zip.sha256` in denselben Ordner. Prüfe dort die Datei:
+3. Lade aus dem [Release](https://github.com/grafzahl23/wetterkiek/releases/tag/v1.4.0) `Wetterkiek-1.4.0.zip` und `Wetterkiek-1.4.0.zip.sha256` in denselben Ordner. Prüfe dort die Datei:
 
 ```sh
-sha256sum -c Wetterkiek-1.3.1.zip.sha256
+sha256sum -c Wetterkiek-1.4.0.zip.sha256
 ```
 
-Unter macOS lautet der Befehl `shasum -a 256 -c Wetterkiek-1.3.1.zip.sha256`. Verwende das ZIP unverändert.
+Unter macOS lautet der Befehl `shasum -a 256 -c Wetterkiek-1.4.0.zip.sha256`. Verwende das ZIP unverändert.
 
 ## Ubuntu mit Systemdienst
 
 Beispiel für die Paketinstallation mit `/etc/weewx/weewx.conf`, `/usr/bin/weectl` und Benutzer und Gruppe `weewx`. Passe den Downloadpfad und bei Bedarf den Dienstnamen an.
 
 ```sh
-ZIP="$HOME/Downloads/Wetterkiek-1.3.1.zip"
+ZIP="$HOME/Downloads/Wetterkiek-1.4.0.zip"
 cd /etc/weewx
 CFG=/etc/weewx/weewx.conf
 sudo cp -a "$CFG" "$CFG.sicherung-$(date +%Y%m%d-%H%M%S)"
-sudo install -o weewx -g weewx -m 0640 "$ZIP" /etc/weewx/Wetterkiek-1.3.1.zip
-sudo -u weewx /usr/bin/weectl extension install /etc/weewx/Wetterkiek-1.3.1.zip --config="$CFG"
+sudo install -o weewx -g weewx -m 0640 "$ZIP" /etc/weewx/Wetterkiek-1.4.0.zip
+sudo -u weewx /usr/bin/weectl extension install /etc/weewx/Wetterkiek-1.4.0.zip --config="$CFG"
 sudo -u weewx /usr/bin/weectl report run WetterkiekReport --config="$CFG"
 sudo systemctl restart weewx
 ```
@@ -37,7 +37,7 @@ Der Installer ergänzt `[StdReport]` um `[[WetterkiekReport]]`. In der Regel wir
 
 1. Prüfe Datum und Größe der erzeugten `index.html`. Bei einem belegten Archiv müssen auch `data/` und `live/` existieren. Ein leeres Archiv ergibt zunächst eine Seite ohne Messdaten.
 2. Öffne die Seite über HTTP(S). Für einen lokalen Test im Ausgabeordner genügt `python3 -m http.server 8765 --bind 127.0.0.1`. Öffne dann `http://127.0.0.1:8765/`. `file://` verhindert das Nachladen in vielen Browsern.
-3. Prüfe die letzte Messung, einen früheren Kalendertag und einen TXT-Download unter „Klimaberichte“. Nach dem nächsten Archivintervall muss ein neuer Messzeitpunkt erscheinen, wenn du die Seite neu lädst.
+3. Prüfe die letzte Messung, einen früheren Kalendertag und einen TXT-Download unter „Klimaberichte“. Lass die Übersicht geöffnet. Nach dem nächsten veröffentlichten Archivintervall sollte spätestens beim nächsten Minutenabruf ein neuer Messzeitpunkt erscheinen.
 
 **Parallelbetrieb:** Jeder Bericht braucht ein eigenes Ziel. Bestehende Berichte im übergeordneten Verzeichnis können weiterlaufen. Für die spätere Verwendung als Hauptseite zuerst konkurrierende Berichte auf ein eigenes Ziel umstellen oder deaktivieren. Dann das gesicherte Hauptverzeichnis als `HTML_ROOT` im Wetterkiek-Bericht setzen, Bericht neu erzeugen und Links prüfen. Ein geänderter Pfad erzeugt einen neuen privaten Berichtsstand.
 

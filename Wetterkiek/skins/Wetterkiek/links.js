@@ -2,16 +2,26 @@
 
 // Zeitstempel und Kalendertage bleiben auch nach späteren Berichten stabil.
 let linkedPins = new Map()
-const pointKey = (point) => String(point.t ?? point.key ?? point.index)
+const pointKey = (point) => String(point.firstRow?.t ?? point.t ?? point.key ?? point.index)
 function restorePin(el, series) {
   const key = el.dataset.chart
   const pin = linkedPins.get(key)
   if (!pin) return
   linkedPins.delete(key)
-  const i = series.points.findIndex((p) => pointKey(p) === pin)
+  const i = series.points.findIndex(
+    (p) => pointKey(p) === pin || (p.firstRow && +pin >= p.firstRow.t && +pin <= p.t),
+  )
   if (i >= 0) el.dataset.pin = i
 }
 
+function currentPins(root) {
+  const pins = new Map()
+  for (const el of root.querySelectorAll('.graph[data-pin]')) {
+    const p = graphs.get(el)?.points[Number(el.dataset.pin)]
+    if (p) pins.set(el.dataset.chart, pointKey(p))
+  }
+  return pins
+}
 function viewLink() {
   const url = new URL(location.pathname, location.origin)
   const q = new URLSearchParams({ v: view })
@@ -40,10 +50,7 @@ function viewLink() {
     add({ field, year, month, mode, ref, coverage, cutoff, za: zoom?.start, zb: zoom?.end })
   } else if (view === 3) add(calendarState)
   else add({ report: reportKey })
-  for (const el of main.querySelectorAll('.graph[data-pin]')) {
-    const p = graphs.get(el)?.points[Number(el.dataset.pin)]
-    if (p) q.set('pin.' + el.dataset.chart, pointKey(p))
-  }
+  for (const [chart, pin] of currentPins(main)) q.set('pin.' + chart, pin)
   url.hash = q.toString()
   return url.href
 }
@@ -106,7 +113,7 @@ async function openView() {
           ? { to: +get('to') }
           : null)
       Object.assign(historyState, {
-        period: view === 0 && fixed?.from === station.today.start && fixed.to === last.t ? TODAY : 4,
+        period: 4,
         field,
         start,
         end,

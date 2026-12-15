@@ -9,6 +9,40 @@ assert.deepEqual([...context.cumulativeRain(shower)], [0, 0.25, 0.75, 0.75, null
 assert.deepEqual([...context.cumulativeRain(shower.slice(2))], [0.5, 0.5, null, 0.75])
 assert.equal(shower[2].v.rainRate, 30)
 assert.equal(shower[3].v.rainRate, 0)
+const startWind = Date.parse('2026-03-01T00:00:00Z') / 1000
+const windRow = (minute, speed, gust, angle, seconds = 60) => ({
+  t: startWind + minute * 60,
+  time: new Date((startWind + minute * 60) * 1000).toISOString(),
+  seconds,
+  v: { windSpeed: speed, windGust: gust, windDir: angle },
+})
+const winds = [
+  windRow(8, 1, 7, 359, 120),
+  windRow(9, 1, 4, 359),
+  windRow(10, 3, 5, 1),
+  windRow(11, 2, 6, 2),
+  windRow(14, 1, 5, 3),
+]
+const windAt = (hours) =>
+  context.windSeries({
+    short: true,
+    from: startWind,
+    to: startWind + hours * 3600,
+    points: context.intervals(winds, startWind + 360, winds.at(-1).t),
+  })
+const band = windAt(24)
+assert.equal(band.windMinutes, 10)
+assert.equal(band.points.length, 4)
+assert.equal(band.points[0].v.windSpeed, 1.5)
+assert.equal(band.points[0].v.windGust, 7)
+assert.equal(band.points[0].stats.windGust.high, winds[0].time)
+assert.equal(band.points[0].v.windDir, 0)
+assert.equal(band.points[0].firstRow.t, winds[0].t)
+assert.equal(band.points[1].v.windGust, 6)
+assert(band.points[2].gap)
+assert.equal(windAt(7 * 24).windMinutes, 60)
+assert.equal(windAt(4).windMinutes, 5)
+assert.equal(windAt(1).points[1], winds[1])
 const rows = [
   {
     seconds: 300,

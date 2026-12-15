@@ -6,7 +6,7 @@
 
 - `Wetterkiek/install.py` enthält Versionsnummer, Dateiliste und die Vorgaben für `WetterkiekReport`.
 - `Wetterkiek/bin/user/wetterkiek.py` erstellt die statische Ausgabe und nutzt den WeeWX-Cheetah-Generator für Klimaberichte. `wetterkiek_data.py` übernimmt Einheiten, Archivtage und Statistik, `wetterkiek_weather.py` Almanach, lokale Motive und den optionalen Modellabruf.
-- `Wetterkiek/skins/Wetterkiek/` enthält Vorlagen, Sprachen und Browsercode. `app.js` steuert die Ansichten, `data.js` die Statistik, `charts.js` die Diagramme und `links.js` die teilbare Auswahl. Es gibt keinen Frontend-Build.
+- `Wetterkiek/skins/Wetterkiek/` enthält Vorlagen, Sprachen und Browsercode. `app.js` steuert die Ansichten, `data.js` die Statistik, `charts.js` die Diagramme, `live.js` die Aktualisierung und `links.js` die teilbare Auswahl. Es gibt keinen Frontend-Build.
 
 ### Datenfluss
 
@@ -42,7 +42,7 @@ Nach Änderungen an Skin oder Generator den Installations- und Berichtsaufruf wi
 
 ```sh
 python package.py
-WETTERKIEK_PACKAGE=Wetterkiek-1.3.1.zip python -m pytest -q tests
+WETTERKIEK_PACKAGE=Wetterkiek-1.4.0.zip python -m pytest -q tests
 python tests/verify.py
 node tests/statistics.cjs
 ```

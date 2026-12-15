@@ -96,6 +96,14 @@ async function check(browser, site) {
   assert.equal(initial[3], site === 'wetterkiek' ? 'de' : 'en')
   assert.equal(initial[4].outTemp, site === 'us' ? '°F' : '°C')
   assert.equal(initial[1], 50)
+  assert.match(
+    await page.locator('.felt').innerText(),
+    site === 'us' ? /Feels like\s*66.6 °F/ : site === 'en' ? /Feels like\s*19.2 °C/ : /Gefühlt\s*19,2 °C/,
+  )
+  assert.equal(
+    await page.locator('footer a').getAttribute('href'),
+    'https://github.com/grafzahl23/wetterkiek',
+  )
   assert.equal(await page.locator('[data-period]').count(), 0)
   assert.match(await page.locator('.section-row h2').innerText(), /· (Heute|Today)$/)
   for (const chart of await page.locator('.overview-charts .graph').all()) {
@@ -524,9 +532,125 @@ async function linksAndDates(browser) {
   await page.waitForSelector('.graph svg')
   await page.close()
 }
+async function liveUpdates(browser) {
+  const page = await browser.newPage({ viewport: { width: 1360, height: 840 } })
+  page.setDefaultTimeout(5000)
+  observeErrors(page)
+  await page.clock.install({ time: new Date('2026-06-19T14:41:00Z') })
+  const root = origin + '/wetterkiek/'
+  await page.goto(root)
+  await page.waitForSelector('.overview-charts .graph svg')
+  const data = await page.evaluate(() => JSON.parse(document.querySelector('#weather-data').textContent))
+  const original = data.rows[0]
+  const rows = [],
+    diag = []
+  let requests = 0,
+    incomplete = false
+  await page.route(root, (route) => {
+    requests++
+    return route.fulfill({
+      contentType: 'text/html',
+      body: `<script type="application/json" id="weather-data">${JSON.stringify(data)}</script>`,
+    })
+  })
+  await page.route('**/live/test*', (route) =>
+    route.fulfill({
+      json: route.request().url().includes('diag') ? diag : incomplete ? rows.slice(0, -1) : rows,
+    }),
+  )
+  function advance(n) {
+    const t = original.t + 60 * n
+    const row = {
+      seconds: 60,
+      t,
+      time: `2026-06-19T16:${40 + n}:00+02:00`,
+      v: { ...original.v, outTemp: 22 + n, windGust: 40 + n },
+    }
+    rows.push(row)
+    diag.push([t, 90 + n, 0, 2.1, 0])
+    data.rows = [row]
+    data.feelsLike = 20 + n
+    data.today.last = t
+    for (const list of [data.parts, data.today.parts, data.diagnostics]) {
+      if (n !== 1) list.pop()
+      list.push(`live/test${list === data.diagnostics ? '-diag' : ''}.json?t=${t}`)
+    }
+  }
+  const temp = page.locator('[data-chart=outTemp]')
+  await temp.press('End')
+  await temp.press('Enter')
+  const pinned = await temp.locator('.tip.pinned').innerText()
+  await page.click('.diagnosis summary')
+  await page.waitForSelector('.diagnosis .graph svg')
+  const scroll = await page.evaluate(() => scrollY)
+  advance(1)
+  await page.clock.fastForward(60000)
+  await page.waitForFunction(() => document.querySelector('.stamp').innerText.includes('16:41'))
+  assert.equal(requests, 1)
+  assert.match(await page.locator('.readings').innerText(), /91 %/)
+  assert.match(await page.locator('.felt').innerText(), /21,0/)
+  assert.equal(await temp.locator('.tip.pinned').innerText(), pinned)
+  assert.equal(await page.evaluate(() => scrollY), scroll)
+  advance(2)
+  incomplete = true
+  await page.evaluate(() => refreshWeather())
+  assert.match(await page.locator('.stamp').innerText(), /16:41/)
+  assert.match(await page.locator('.temp').innerText(), /^23,0/)
+  incomplete = false
+  await page.evaluate(() => refreshWeather())
+  assert.match(await page.locator('.stamp').innerText(), /16:42/)
+  const wind = page.locator('[data-chart=windSpeed]')
+  await wind.press('End')
+  assert.match(await wind.locator('.tip').innerText(), /16:41–16:42.*42 km\/h/s)
+  await wind.press('Shift+ArrowLeft')
+  await wind.press('Enter')
+  await page.waitForSelector('[data-reset]')
+  const range = await page.locator('.graph-tools strong').innerText()
+  advance(3)
+  await page.evaluate(() => refreshWeather())
+  assert.match(await page.locator('.stamp').innerText(), /16:43/)
+  assert.equal(await page.locator('.graph-tools strong').innerText(), range)
+  assert.equal(await wind.evaluate((el) => graphs.get(el).points.length), 3)
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  const before = requests
+  await page.clock.fastForward(120000)
+  assert.equal(requests, before)
+  advance(4)
+  await page.evaluate(() => {
+    delete document.hidden
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await page.waitForFunction(() => document.querySelector('.stamp').innerText.includes('16:44'))
+  assert.equal(requests, before + 1)
+  // Der erste Archivwert nach Mitternacht eröffnet die neue Tagesansicht.
+  const midnight = data.today.stop
+  const row = { ...original, t: midnight + 60, time: '2026-06-20T00:01:00+02:00', seconds: 60 }
+  rows.push(row)
+  data.rows = [row]
+  data.end = '2026-06-20'
+  data.today = {
+    ...data.today,
+    start: midnight,
+    stop: midnight + 86400,
+    last: row.t,
+    midnight: '2026-06-20T00:00:00+02:00',
+    parts: [`live/test.json?t=${row.t}`],
+  }
+  data.diagnostics = []
+  data.feelsLike = null
+  await page.evaluate(() => refreshWeather())
+  assert.equal(await page.locator('.felt, [data-reset], .diagnosis').count(), 0)
+  assert.equal(await temp.evaluate((el) => graphs.get(el).points.length), 1)
+  assert.match(await page.locator('.date').innerText(), /20. Juni/)
+  await page.close()
+}
 async function run() {
   const browser = await chromium.launch()
   try {
+    await liveUpdates(browser)
     for (const site of ['wetterkiek', 'en', 'us']) await check(browser, site)
     await interactions(browser)
     await touchAndSensors(browser)

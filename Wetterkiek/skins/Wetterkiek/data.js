@@ -71,30 +71,95 @@ function combine(field, rows) {
   return result
 }
 
+// Nur die Winddarstellung verdichten. Statistik und die übrigen Diagramme
+// verwenden weiterhin die Originalintervalle des ausgewählten Ausschnitts.
+function windSeries(series) {
+  if (!series.short) return series
+  const hours = (series.to - series.from) / 3600
+  const minutes = hours <= 2 ? 0 : hours <= 6 ? 5 : hours <= 25 ? 10 : 60
+  const step = minutes * 60
+  if (!series.points.some((p) => p.seconds < step)) return series
+  const points = []
+  let batch = [],
+    bucket
+  function flush() {
+    if (!batch.length) return
+    const firstRow = batch[0],
+      end = batch.at(-1)
+    const stats = {},
+      v = {}
+    for (const field of ['windSpeed', 'windGust', 'windDir']) {
+      stats[field] = combine(field, batch)
+      v[field] = stats[field].value
+    }
+    points.push({
+      t: end.t,
+      time: end.time,
+      firstRow,
+      start: firstRow.t - firstRow.seconds,
+      stop: end.t,
+      stats,
+      v,
+    })
+    batch = []
+  }
+  for (const row of series.points) {
+    if (row.gap || row.seconds >= step) {
+      flush()
+      points.push(row)
+      continue
+    }
+    // Das Intervall bis genau zur vollen Stunde gehört noch in die vorige Gruppe.
+    // Die Stationsuhr richtet auch Zeitzonen mit halben Stunden korrekt aus.
+    const seconds = Number(row.time.slice(14, 16)) * 60 + Number(row.time.slice(17, 19))
+    const key = row.t - ((seconds + step - 1) % step)
+    // Auch ein einzelner ausgefallener Sensor unterbricht seine Kurve.
+    if (
+      key !== bucket ||
+      (batch.length &&
+        ['windSpeed', 'windGust'].some((field) => (batch[0].v[field] == null) !== (row.v[field] == null)))
+    )
+      flush()
+    bucket = key
+    batch.push(row)
+  }
+  flush()
+  return { ...series, points, windMinutes: minutes }
+}
+
 const fileCache = new Map()
+function discard(url) {
+  const path = url.split('?')[0]
+  if (fileCache.get(path)?.url === url) fileCache.delete(path)
+}
 async function load(url, asText = false) {
-  if (!fileCache.has(url)) {
-    const request = fetch(url, { cache: url.startsWith('live/') ? 'no-cache' : 'default' })
+  // Versionen einer laufenden Stunde teilen sich einen Cacheplatz.
+  const path = url.split('?')[0]
+  if (fileCache.get(path)?.url !== url) {
+    const request = fetch(url, {
+      cache: url.startsWith('live/') ? 'no-cache' : 'default',
+      signal: AbortSignal.timeout(30000),
+    })
       .then((response) => {
         if (!response.ok) throw Error(response.status)
         return asText ? response.text() : response.json()
       })
       .catch((error) => {
-        fileCache.delete(url)
+        discard(url)
         throw error
       })
-    fileCache.set(url, request)
+    fileCache.set(path, { url, request })
     if (fileCache.size > 80) fileCache.delete(fileCache.keys().next().value)
   }
-  return fileCache.get(url)
+  return fileCache.get(path).request
 }
 async function loadParts(urls, start, end, diagnostic = false) {
   const timestamp = (row) => (diagnostic ? row[0] : row.t)
   const chunks = await Promise.all(
     urls.map(async (url) => {
       const rows = await load(url)
-      if (timestamp(rows.at(-1)) < Number(url.split('?t=')[1])) {
-        fileCache.delete(url)
+      if (!Array.isArray(rows) || !rows.length || !(timestamp(rows.at(-1)) >= Number(url.split('?t=')[1]))) {
+        discard(url)
         throw Error('Incomplete upload')
       }
       return rows
@@ -102,17 +167,18 @@ async function loadParts(urls, start, end, diagnostic = false) {
   )
   return chunks.flat().filter((row) => timestamp(row) > start && timestamp(row) <= end)
 }
-async function recentRows() {
-  const rows = await loadParts(station.parts, last.t - 86400, last.t)
-  if (rows.at(-1)?.t !== last.t) throw Error('Incomplete upload')
-  station.recentFirst = rows[0].time
+async function recentRows(source = station) {
+  const t = source.today.last
+  const rows = await loadParts(source.parts, t - 86400, t)
+  if (rows.at(-1)?.t !== t) throw Error('Incomplete upload')
+  source.recentFirst = rows[0].time
   return rows
 }
 async function loadDay(day) {
   if (!day) return []
   return day.parts ? loadParts(day.parts, day.start, day.last) : load(day.url)
 }
-async function loadYears(index, years) {
+async function loadYears(index, years, source = station) {
   const days = {}
   await Promise.all(
     years.map(async (key) => {
@@ -120,7 +186,7 @@ async function loadYears(index, years) {
       if (info) Object.assign(days, await load(info.url))
     }),
   )
-  if (years.includes(station.end.slice(0, 4))) days[station.end] = station.today
+  if (years.includes(source.end.slice(0, 4))) days[source.end] = source.today
   return days
 }
 function bounds(period, start, end, last) {
@@ -154,11 +220,11 @@ function daily(key, day) {
     v: Object.fromEntries(Object.entries(stats).map(([field, s]) => [field, statValue(field, s)])),
   }
 }
-async function historyData(period, start, end, zoom, fixed) {
+async function historyData(period, start, end, zoom, fixed, source = station) {
   if (zoom) {
     const base = zoom.start
-      ? await historyData(4, zoom.start, zoom.end, null, fixed)
-      : await historyData(period, start, end, null, fixed)
+      ? await historyData(4, zoom.start, zoom.end, null, fixed, source)
+      : await historyData(period, start, end, null, fixed, source)
     if (zoom.from == null || !base.short) return base
     const points = base.points.filter((p) => p.t >= zoom.from && p.t <= zoom.to)
     if (!points[0]?.time || !points.at(-1)?.time) return base
@@ -172,26 +238,26 @@ async function historyData(period, start, end, zoom, fixed) {
       partial: points.some((p) => p.gap),
     }
   }
-  const last = station.rows.at(-1)
+  const last = source.rows.at(-1)
   if (period === TODAY || period === 0) {
     const today = period === TODAY
-    const from = today ? station.today.start : last.t - 86400
-    const rows = today ? station.rows : await recentRows()
+    const from = today ? source.today.start : last.t - 86400
+    const rows = today ? source.rows : await recentRows(source)
     return {
       points: intervals(rows, from, last.t),
       short: true,
       midnight: today,
-      first: today ? station.today.midnight : rows[0].time,
+      first: today ? source.today.midnight : rows[0].time,
       last: last.time,
       from,
       to: last.t,
     }
   }
-  const [wanted, b] = bounds(period, start, end, station.end)
-  const a = wanted < station.start ? station.start : wanted
-  const index = await load(station.index)
+  const [wanted, b] = bounds(period, start, end, source.end)
+  const a = wanted < source.start ? source.start : wanted
+  const index = await load(source.index)
   const years = Object.keys(index.years).filter((y) => y >= a.slice(0, 4) && y <= b.slice(0, 4))
-  const days = await loadYears(index, years)
+  const days = await loadYears(index, years, source)
   const range = dates(a, b)
   const result = { first: a, last: b, partial: a !== wanted, short: range.length <= 7 }
   if (!result.short) {

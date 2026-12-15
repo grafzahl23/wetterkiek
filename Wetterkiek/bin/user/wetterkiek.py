@@ -350,7 +350,7 @@ class WetterkiekGenerator(CheetahGenerator):
         today = publication.archive(db, model)
         index_url = publication.update_reports(self.generate_reports)
         assets = {}
-        resources = ('style.css', 'app.js', 'data.js', 'charts.js', 'links.js', 'icons.js',
+        resources = ('style.css', 'app.js', 'data.js', 'charts.js', 'links.js', 'live.js', 'icons.js',
                      'landscape.js', 'manrope.woff2', 'OFL.txt', 'vendor/d3-7.9.0.min.js',
                      'vendor/plot-0.6.17.min.js', 'vendor/D3-LICENSE.txt', 'vendor/Plot-LICENSE.txt')
         for resource in resources:
@@ -381,6 +381,7 @@ class WetterkiekGenerator(CheetahGenerator):
                     fields=fields, names=dict(zip(FIELDS, self.text['names'])),
                     units=model.labels, digits=model.digits, index=index_url,
                     rows=rows, today=today, astro=astro, weather=weather, cutoff=cutoff,
+                    feelsLike=model.apparent_temperature(raw[-1]) if raw else None,
                     parts=parts, diagnostics=extra, meteostick=mode == 'meteostick',
                     stale=max(15, int(opts['stale_minutes']), 3*interval,
                               3*int(raw[-1]['interval']) if raw else 0),
@@ -420,6 +421,7 @@ class WetterkiekGenerator(CheetahGenerator):
                             f'<small>{escape(data["units"][field])}</small></strong></div>')
         return template.substitute(
             lang=data['lang'], title=escape(self.identity), name=escape(data['name']),
+            credit=escape(self.text['credit']), zone=escape(data['zone']),
             stamp=escape(self.text['stamp'] + ' ' + stamp[11:16]) if stamp else '–',
             time=escape(stamp.replace('T', ' ') or self.text['empty']),
             fallback=''.join(fallback), style=assets['style.css'], font=assets['manrope.woff2'],

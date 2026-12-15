@@ -67,6 +67,19 @@ def test_publish(tmp_path):
     assert not (two.root/two.index['years']['2024']['url']).exists()
 
 
+def test_apparent_temperature():
+    model = Model(weewx.defaults.defaults)  # Ausgabe in °F
+    sample = dict(usUnits=weewx.METRICWX, outTemp=10, outHumidity=80, windSpeed=3)
+    expected = pytest.approx(44.84584, abs=0.0001)
+    assert model.apparent_temperature(sample) == expected
+    assert model.apparent_temperature(dict(sample, usUnits=weewx.METRIC, windSpeed=10.8)) == expected
+    assert model.apparent_temperature(dict(sample, usUnits=weewx.US, outTemp=50,
+                                           windSpeed=3/0.44704)) == expected
+    assert model.apparent_temperature(dict(sample, windSpeed=0)) is not None
+    for key, value in [('outHumidity', 101), ('outTemp', None), ('windSpeed', -1)]:
+        assert model.apparent_temperature(dict(sample, **{key: value})) is None
+
+
 def test_rain_coverage():
     rows = [dict(t=START+i*60, seconds=60, v={'rain': 0}) for i in range(1, 1001)]
     assert rain_coverage(rows, START) is None

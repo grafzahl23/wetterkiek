@@ -1,0 +1,130 @@
+'use strict'
+
+// Erst wenn alle sichtbaren Stundenabschnitte zum HTML passen, wechseln wir
+// den Stand. Bei einer laufenden Übertragung bleibt die bisherige Ansicht da.
+let updating = false
+async function refreshWeather() {
+  if (updating || document.hidden) return
+  const id = sequence
+  updating = true
+  try {
+    const response = await fetch(location.pathname + location.search, {
+      cache: 'no-cache',
+      signal: AbortSignal.timeout(20000),
+    })
+    if (!response.ok || id !== sequence) return
+    const html = await response.text()
+    // Nur den JSON-Block lesen, keine fremden HTML-Elemente oder Skripte übernehmen.
+    const payload = html.match(/id="weather-data">([^<]+)<\/script>/)
+    if (!payload) return
+    const next = JSON.parse(payload[1])
+    const latest = next.rows.at(-1)
+    if (!latest || latest.t !== next.today.last || latest.t <= last?.t) return
+    if (
+      next.lang !== station.lang ||
+      next.fields.join() !== station.fields.join() ||
+      next.fields.some(
+        (key) => next.units[key] !== station.units[key] || next.digits[key] !== station.digits[key],
+      )
+    )
+      return
+
+    const h = historyState
+    const newDay = next.end !== station.end
+    const reset = newDay && h.period === TODAY && !h.fixed
+    const panel = $('.diagnosis')
+    const open = !!panel?.open
+    const live = view <= 1 && !h.fixed && (!h.zoom || reset) && (h.period !== 4 || h.end === next.end)
+    let series, readings
+    if (view === 0 || (live && h.period === TODAY)) {
+      next.rows = await loadDay(next.today)
+      if (next.rows.at(-1)?.t !== latest.t) return
+    }
+    if (live) series = await historyData(h.period, h.start, h.end, null, null, next)
+    if (open && next.diagnostics.length) readings = await diagnosticData(next)
+    if (
+      id !== sequence ||
+      document.hidden ||
+      open !== !!$('.diagnosis')?.open ||
+      main.querySelector('.graph:active, .graph[data-selecting]')
+    )
+      return
+
+    const initial = !last
+    for (const key of [
+      'start',
+      'end',
+      'today',
+      'rows',
+      'weather',
+      'astro',
+      'feelsLike',
+      'index',
+      'parts',
+      'diagnostics',
+      'zone',
+      'stale',
+      'cutoff',
+    ])
+      station[key] = next[key]
+    if (next.recentFirst) station.recentFirst = next.recentFirst
+    last = latest
+    if (reset) h.zoom = null
+    if (newDay && h.period !== 4) h.start = h.end = station.end
+    if (diagnosticZoom?.from < last.t - 86400) diagnosticZoom = null
+    $('#zone').textContent = station.zone
+    updateStamp()
+    if (initial) {
+      $('#share').hidden = false
+      return openView()
+    }
+    if (!view) {
+      updateDashboard()
+      setupDiagnostics()
+      if (!open && panel) panel.querySelector('.diagnostic-body').replaceChildren()
+    }
+    if (series) replaceCharts($('#result'), () => displayHistory(series))
+    if (readings) {
+      const body = panel.querySelector('.diagnostic-body')
+      replaceCharts(body, () => displayDiagnostics(body, readings))
+    }
+    main.querySelectorAll('.range input').forEach((input) => (input.max = station.end))
+  } catch {
+    // Bei Netzausfall weiter den letzten gültigen Stand samt Alterswarnung zeigen.
+    updateStamp()
+  } finally {
+    updating = false
+  }
+}
+
+function replaceCharts(root, display) {
+  const focused = document.activeElement.closest('.graph')
+  const pins = currentPins(root)
+  for (const [key, pin] of pins) linkedPins.set(key, pin)
+  root.querySelectorAll('.graph').forEach((el) => observer.unobserve(el))
+  display()
+  // Vor dem nächsten Bild zeichnen, damit sich die Scrollposition nicht verschiebt.
+  root.querySelectorAll('.graph').forEach((el) => {
+    drawSized(el)
+    if (el.dataset.chart === focused?.dataset.chart) el.focus({ preventScroll: true })
+  })
+  for (const key of pins.keys()) linkedPins.delete(key)
+}
+
+function startLiveUpdates() {
+  if (!['http:', 'https:'].includes(location.protocol)) return
+  let timer
+  function schedule() {
+    clearInterval(timer)
+    if (!document.hidden) timer = setInterval(refreshWeather, 60000)
+  }
+  document.addEventListener('visibilitychange', () => {
+    schedule()
+    if (!document.hidden) {
+      updateStamp()
+      refreshWeather()
+    }
+  })
+  window.addEventListener('online', refreshWeather)
+  schedule()
+}

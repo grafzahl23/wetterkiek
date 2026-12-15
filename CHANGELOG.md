@@ -1,5 +1,12 @@
 # Versionshinweise
 
+## 1.4.0 · 15. Dezember 2026
+
+- Das Böenband zeigt das Windmittel und die jeweils stärkste Böe. Die Auflösung folgt dem sichtbaren Zeitraum bis hin zu den einzelnen Archivwerten.
+- „Gefühlt“ im Wetterbild nutzt die WeeWX-Berechnung für die Temperatur im Schatten.
+- Bei sichtbarer Seite prüft Wetterkiek jede Minute auf neue Messungen. Tagesübersicht, laufender Verlauf und offene Stationsdiagnose aktualisieren sich ohne Neuladen. Bei Übertragungsfehlern bleibt der letzte gültige Stand sichtbar.
+- „Wetterkiek für WeeWX“ im Fußbereich verlinkt auf das GitHub-Projekt.
+
 ## 1.3.1 · 15. Dezember 2026
 
 - Die Übersicht zeigt „Wetterverlauf · Heute“ ohne Zeitraumwahl. „Zum Verlauf“ führt direkt zu allen Zeiträumen.
