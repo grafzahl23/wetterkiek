@@ -95,6 +95,8 @@ async function openView() {
       a = get('za'),
       b = get('zb')
     if (view <= 1 && validDay(start) && validDay(end) && start <= end) {
+      // Ältere Übersichtslinks mit anderen Zeiträumen im Verlauf öffnen.
+      if (view === 0 && (start !== station.end || end !== station.end)) view = 1
       const zoom =
         validDay(a) && validDay(b) && a >= start && a <= b && b <= end ? { start: a, end: b } : null
       const detail = times('zf', 'zt')
@@ -104,7 +106,7 @@ async function openView() {
           ? { to: +get('to') }
           : null)
       Object.assign(historyState, {
-        period: 4,
+        period: view === 0 && fixed?.from === station.today.start && fixed.to === last.t ? TODAY : 4,
         field,
         start,
         end,

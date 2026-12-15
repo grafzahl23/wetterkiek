@@ -6,7 +6,9 @@
 
 Oben steht die **Zeit der letzten Archivmessung** in Stationszeit. Wird der Datenstand zu alt, wechselt die Markierung von Grün auf Orange und der Kopf nennt das Datum der letzten Messung. Ein Klick auf diesen Hinweis lädt die Seite neu. Wie schnell die Anzeige umschaltet, regelt die [Warnschwelle](konfiguration.md#berichtsintervall-und-warnschwelle).
 
-Das Wetterbild zeigt Temperatur, Tagesmaximum, Tagesminimum und Taupunkt. Klick oder Tipp auf eine Messkachel öffnet den passenden Verlauf. Die vier Startdiagramme zeigen standardmäßig **„Heute“ von 00:00 Uhr in Stationszeit bis zur letzten Messung**. Die kleinen Kurven der Kacheln beziehen sich ebenfalls auf den laufenden Archivtag. Die Regenkachel zeigt die bisherige Tagessumme.
+Das Wetterbild zeigt Temperatur, Tagesmaximum, Tagesminimum und Taupunkt. Die vier Startdiagramme zeigen **„Heute“ von 00:00 Uhr in Stationszeit bis zur letzten Messung**. Die kleinen Kurven der Kacheln beziehen sich ebenfalls auf den laufenden Archivtag. Die Regenkachel zeigt die bisherige Tagessumme.
+
+Über **„Zum Verlauf“** wechselst du zur Zeitraumwahl. Ein Klick oder Tipp auf eine Messkachel öffnet dort direkt die passende Messgröße.
 
 Bei Lücken in der heutigen Niederschlagsmessung erscheint rechts neben „Niederschlag“ ein **Infosymbol**. Erst bei **weniger als 99 %** Datenabdeckung wird daraus ein Warnsymbol. Tippe auf das Symbol, um Abdeckung und Zahl der fehlenden Messintervalle einzublenden. Ein weiterer Tipp schließt die Details. Bei einem Taktwechsel kann statt der Anzahl die fehlende Zeit angezeigt werden.
 
@@ -21,6 +23,8 @@ Unter den vier Diagrammen liegt die eingeklappte Diagnose. Beim Öffnen lädt We
 „Schwächster Empfang“ ist der kleinste gemessene Prozentwert mit Uhrzeit. Eine Meldung von 0 % zählt; eine fehlende Meldung bleibt eine Lücke. Die Zahl belegter Archivintervalle ist keine Empfangsqualität. Die Spannungskurven teilen sich einen Zeitzeiger, damit du z. B. den Verlauf des Kondensators nach Sonnenuntergang prüfen kannst. [Zuordnung der Sensoren](konfiguration.md#stationsdiagnose)
 
 ## Verlauf und Messpunkte
+
+Auf der Seite [„Verlauf“](bilder/verlauf.png) stehen die Diagramme auch auf breiten Bildschirmen untereinander. Wähle im Menü „Alle Diagramme“ eine einzelne Messgröße, um dich auf ihren Verlauf zu konzentrieren.
 
 1. Wähle „Heute“, 24 Stunden, 7 Tage, 30 Tage, ein Jahr oder unter „Freie Wahl“ zwei Kalendertage. „Heute“ beginnt um Mitternacht, auch an Tagen mit Zeitumstellung. Ein WeeWX-Intervall, das genau um Mitternacht endet, schließt den vorigen Tag ab. Die 24 Stunden reichen rückwärts ab der letzten Messung. 7 und 30 Tage schließen den laufenden Archivtag ein. „1 Jahr“ beginnt am ersten Tag des ältesten der zwölf gezeigten Monate.
 2. Klicke oder tippe auf einen Punkt. Der Wert bleibt stehen. Mit ‹ und › wechselst du auch bei dicht beieinanderliegenden Punkten jeweils ein Intervall weiter. Mit × löst du die Markierung.

@@ -336,19 +336,21 @@ async function zoomChart(el, series, first, last) {
   }
 }
 function historyControls() {
+  if (view === 0)
+    return `<div class="row section-row">
+      <h2>${T.history} · ${T.todayPeriod}</h2>
+      <button class="link" data-view="1">${T.toHistory} ${icon('right')}</button>
+    </div>`
   const h = historyState
-  const controls =
-    view === 0 ? `<h2>${T.history}</h2>` : select('metric', [['', T.group], ...metrics], h.field, T.field)
-  return `<div class="row section-row">${controls}
-    <div class="period">${[TODAY, 0, 1, 2, 3, ...(view ? [4] : [])]
+  return `<div class="row section-row">${select('metric', [['', T.group], ...metrics], h.field, T.field)}
+    <div class="period">${[TODAY, 0, 1, 2, 3, 4]
       .map(
         (i) =>
           `<button data-period="${i}" aria-pressed="${i === h.period}" class="${i === h.period ? 'active' : ''}">${i === TODAY ? T.todayPeriod : T.periods[i]}</button>`,
       )
-      .join('')}</div>
-    ${view === 0 ? `<button class="link" data-view="1">${T.toHistory} ${icon('right')}</button>` : ''}</div>
+      .join('')}</div></div>
     ${
-      view && h.period === 4
+      h.period === 4
         ? `<form class="range" novalidate>
       ${['start', 'end'].map((key) => `<label>${T[key]}<input name="${key}" type="date" min="${station.start}" max="${station.end}" value="${h[key]}" required></label>`).join('')}
       <button class="download">${T.apply}</button><span role="alert"></span></form>`

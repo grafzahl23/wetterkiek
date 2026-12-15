@@ -42,7 +42,7 @@ Nach Änderungen an Skin oder Generator den Installations- und Berichtsaufruf wi
 
 ```sh
 python package.py
-WETTERKIEK_PACKAGE=Wetterkiek-1.3.0.zip python -m pytest -q tests
+WETTERKIEK_PACKAGE=Wetterkiek-1.3.1.zip python -m pytest -q tests
 python tests/verify.py
 node tests/statistics.cjs
 ```

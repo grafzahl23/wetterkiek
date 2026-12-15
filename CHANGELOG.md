@@ -1,5 +1,10 @@
 # Versionshinweise
 
+## 1.3.1 · 15. Dezember 2026
+
+- Die Übersicht zeigt „Wetterverlauf · Heute“ ohne Zeitraumwahl. „Zum Verlauf“ führt direkt zu allen Zeiträumen.
+- Im Verlauf stehen alle Diagramme auf jeder Bildschirmbreite untereinander. Ältere Übersichtslinks mit anderen Zeiträumen öffnen sich dort mit der gespeicherten Auswahl.
+
 ## 1.3.0 · 15. Dezember 2026
 
 - Die Übersicht beginnt standardmäßig um 00:00 Uhr in Stationszeit. „Heute“ und die zurückliegenden 24 Stunden sind getrennt auswählbar.

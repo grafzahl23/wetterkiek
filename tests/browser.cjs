@@ -39,6 +39,7 @@ async function layout(page) {
         if (
           info[0] > 0 ||
           info[4] ||
+          (v === 1 && (info[1] !== 1 || info[2] !== 4 || info[3] !== 4)) ||
           (v === 0 &&
             (info[1] !== (width > 980 ? 2 : 1) || info[2] !== (width > 980 ? 2 : 4) || info[3] !== 4))
         )
@@ -95,7 +96,8 @@ async function check(browser, site) {
   assert.equal(initial[3], site === 'wetterkiek' ? 'de' : 'en')
   assert.equal(initial[4].outTemp, site === 'us' ? '°F' : '°C')
   assert.equal(initial[1], 50)
-  assert.equal(await page.locator('.period .active').innerText(), site === 'wetterkiek' ? 'Heute' : 'Today')
+  assert.equal(await page.locator('[data-period]').count(), 0)
+  assert.match(await page.locator('.section-row h2').innerText(), /· (Heute|Today)$/)
   for (const chart of await page.locator('.overview-charts .graph').all()) {
     assert.match(await chart.innerText(), /00:00/)
     assert(
@@ -126,9 +128,12 @@ async function check(browser, site) {
       await rain.locator('.tip').innerText(),
       /Kumuliert: 0,4 mm.*Im Intervall: 0,0 mm.*Regenrate: 0,0 mm\/h/s,
     )
-    await period(0)
-    assert.equal(await rain.evaluate((el) => graphs.get(el).points.length), 72)
   }
+  await page.click('.section-row [data-view="1"]')
+  await page.waitForSelector('.history-charts .graph svg')
+  assert.equal(await page.locator('.period .active').innerText(), site === 'wetterkiek' ? 'Heute' : 'Today')
+  await period(0)
+  assert.equal(await graph.evaluate((el) => graphs.get(el).points.length), 72)
   await period(1)
   assert.equal(urls.filter((u) => /\d{4}-\d\d-\d\d\.json$/.test(u)).length, 6)
   const before = urls.length
@@ -345,6 +350,7 @@ async function touchAndSensors(browser) {
   }
   await page.waitForSelector('[data-reset]')
   assert(await graph.evaluate((el) => graphs.get(el).points.length < 72))
+  await page.tap('.section-row [data-view="1"]')
   for (const period of [0, 1, 2, 3]) {
     await page.tap(`[data-period="${period}"]`)
     await page.waitForSelector('[data-chart=windSpeed] svg')
@@ -475,6 +481,11 @@ async function linksAndDates(browser) {
   await page.waitForSelector('.tip.pinned')
   assert.equal(await temperature.evaluate((el) => graphs.get(el).points.length), 50)
   assert.match(await temperature.innerText(), /00:00/)
+  await page.goto(root + '#v=0&start=2026-06-13&end=2026-06-19')
+  await page.waitForSelector('.history-charts .graph svg')
+  assert.equal(await page.inputValue('[name=start]'), '2026-06-13')
+  await open(page, 0)
+  assert.equal(await page.locator('[data-period]').count(), 0)
   await open(page, 1)
   await page.click('[data-period="1"]')
   await page.selectOption('#metric', 'rain')
