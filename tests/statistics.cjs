@@ -4,16 +4,11 @@ const vm = require('node:vm')
 const context = { T: { months: [] } }
 vm.runInNewContext(fs.readFileSync('Wetterkiek/skins/Wetterkiek/data.js', 'utf8'), context)
 const { combine, archiveMean, comparisonData, bounds } = context
-const minutes = Array.from({ length: 1440 }, (_, i) => ({
-  t: i * 60,
-  v: { rain: [0, 59, 60, 1439].includes(i) ? 0.2 : 0 },
-}))
-const rainHours = context.hourlyRain(minutes)
-assert.equal(rainHours.length, 24)
-assert.equal(rainHours[0], 0.4)
-assert.equal(rainHours[1], 0.2)
-assert.equal(rainHours[23], 0.2)
-assert.equal(rainHours[12], 0)
+const shower = [0, 0.25, 0.5, 0, null, 0.25].map((rain, i) => ({ v: { rain, rainRate: i === 2 ? 30 : 0 } }))
+assert.deepEqual([...context.cumulativeRain(shower)], [0, 0.25, 0.75, 0.75, null, 1])
+assert.deepEqual([...context.cumulativeRain(shower.slice(2))], [0.5, 0.5, null, 0.75])
+assert.equal(shower[2].v.rainRate, 30)
+assert.equal(shower[3].v.rainRate, 0)
 const rows = [
   {
     seconds: 300,
@@ -61,6 +56,8 @@ const leap = comparisonData(days, years, 'rain', '2024', 0, '2025', { cutoff: '2
 assert.equal(leap.totals[1].end, '2025-02-28')
 for (const date of ['2024-03-31', '2024-10-27', '2024-02-29']) {
   const day = days[date]
+  const amounts = context.cumulativeRain(load(day.url))
+  assert.equal(amounts.at(-1), day.stats.rain.total)
   for (const field of data.fields) {
     const raw = stat(field, load(day.url)),
       aggregated = stat(field, [day])
@@ -69,6 +66,8 @@ for (const date of ['2024-03-31', '2024-10-27', '2024-02-29']) {
     assert.equal(aggregated.partial, false)
   }
 }
+const spring = ['2024-03-30', '2024-03-31', '2024-04-01'].map((key) => context.daily(key, days[key]))
+assert.equal(context.cumulativeRain(spring).at(-1), stat('rain', spring).value)
 assert.equal(stat('outTemp', [days['2024-01-05']]).partial, true)
 const annual = comparisonData(days, years, 'outTemp', '2026', 0, '')
 assert.equal(annual.points[5].b.n, 2)

@@ -77,7 +77,7 @@ function chartCard(key, series, detail) {
     rain = key === 'rain'
   const heading = key === 'supplyVoltage' ? T.power : chartName(key)
   const legend = rain
-    ? `<span><i class="block"></i>${T.amount} (${station.units.rain})</span>
+    ? `<span><i class="rain-total"></i>${T.accumulated} (${station.units.rain})</span>
     <span><i class="rate-key"></i>${series.short ? T.names[8] : T.maximumRate} (${station.units.rainRate})</span>`
     : `<span><i></i>${station.names[a]}</span>${b ? `<span><i class="dash"></i>${station.names[b]}</span>` : ''}
     ${station.units[a]}${wind ? `<span class="direction-key" title="${T.arrows}"><svg viewBox="-8 -10 16 20" aria-hidden="true"><path d="M0 -9L6 7L0 4L-6 7Z" fill="var(--sea)"/></svg>${station.names.windDir}</span>` : ''}`
@@ -274,6 +274,25 @@ function arrow(layer, x, y, angle, highlight = false) {
     .attr('transform', `rotate(${angle})`)
 }
 
+// Runde Uhrzeiten aus der Stationszeit ableiten, auch bei Zeitumstellung und Messlücken.
+function timeTicks(series, span, spacing) {
+  const minimum = ((series.to - series.from) * spacing) / (60 * span)
+  const step = [1, 2, 5, 10, 15, 20, 30, 60, 120, 180, 240, 360, 480, 720].find((n) => n >= minimum) ?? 1440
+  const ticks = new Map([[series.from, '00:00']])
+  let prev = series.from
+  for (const p of series.points) {
+    if (!p.time) continue
+    const [hour, minute, second] = p.time.slice(11, 19).split(':').map(Number)
+    const minuteTick = minute - (minute % Math.min(step, 60))
+    if ((hour * 60 + minuteTick) % step) continue
+    const t = p.t - (minute - minuteTick) * 60 - second
+    if (t - prev < minimum * 60) continue
+    ticks.set(t, `${pad(hour)}:${pad(minuteTick)}`)
+    prev = t
+  }
+  return ticks
+}
+
 function draw(el, series) {
   const key = el.dataset.chart,
     cmp = key === 'comparison',
@@ -292,11 +311,12 @@ function draw(el, series) {
     bottom = 29 + arrows
   const span = width - left - right
   const [a, b] = cmp ? [] : groups[key]
+  const totals = rain ? cumulativeRain(points) : null
   const items = points.map((p, i) => ({
     p,
     i,
     x: series.from != null ? p.t : i,
-    a: cmp ? p.a.value : p.v[a],
+    a: cmp ? p.a.value : rain ? totals[i] : p.v[a],
     b: cmp ? p.b.value : p.v[b],
   }))
   const numbers = items.flatMap((d) => [d.a, rain ? null : d.b]).filter(Number.isFinite)
@@ -316,34 +336,38 @@ function draw(el, series) {
     .nice(4)
     .range(y.domain())
   const step = series.from != null ? (series.to - series.from) / Math.max(1, items.length - 1) || 1 : 1
-  const padX = rain || cmp || items.length === 1 ? step * 0.5 : 0
+  const padX = cmp || (items.length === 1 && series.from == null) ? step * 0.5 : 0
   const minX = (series.from ?? 0) - padX,
     maxX = (series.to ?? items.length - 1) + padX
   const px = d3.scaleLinear([minX, maxX], [left, width - right])
   const x = (d) => px(d.x)
-  const withDates = series.short && series.to - series.from > 86400
+  const withDates = series.short && !series.midnight && series.to - series.from > 86400
   const spacing = withDates ? 91 : 54
   const tickStep = Math.max(1, Math.ceil(items.length / Math.max(2, Math.floor(span / spacing))))
   let prevTick = -Infinity
-  const ticks = items.filter((d) => {
-    if (d.i % tickStep || (series.short && !d.p.time) || x(d) - prevTick < spacing - 5) return false
-    prevTick = x(d)
-    return true
-  })
-  const labels = new Map(
-    ticks.map(({ p, x }) => [
-      x,
-      cmp
-        ? series.month
-          ? p.index
-          : p.label.slice(0, 3)
-        : p.time
-          ? !withDates
-            ? p.time.slice(11, 16)
-            : shortDate(p.time) + ' ' + p.time.slice(11, 16)
-          : shortDate(p.key),
-    ]),
-  )
+  const ticks = series.midnight
+    ? []
+    : items.filter((d) => {
+        if (d.i % tickStep || (series.short && !d.p.time) || x(d) - prevTick < spacing - 5) return false
+        prevTick = x(d)
+        return true
+      })
+  const labels = series.midnight
+    ? timeTicks(series, span, spacing)
+    : new Map(
+        ticks.map(({ p, x }) => [
+          x,
+          cmp
+            ? series.month
+              ? p.index
+              : p.label.slice(0, 3)
+            : p.time
+              ? !withDates
+                ? p.time.slice(11, 16)
+                : shortDate(p.time) + ' ' + p.time.slice(11, 16)
+              : shortDate(p.key),
+        ]),
+      )
   const accent = 'var(--accent)',
     blue = 'var(--blue)',
     sea = 'var(--sea)'
@@ -366,15 +390,14 @@ function draw(el, series) {
     Plot.lineY(values, { x: 'x', y: k, stroke: color, strokeWidth: dash ? 2.4 : 2.8, strokeDasharray: dash })
   const bars = (k, color, offset, size) =>
     Plot.rectY(
-      items.filter((d) => d[k] != null && (!rain || d[k] > 0)),
+      items.filter((d) => d[k] != null),
       {
         x1: (d) => d.x + (offset - size / 2) * step,
         x2: (d) => d.x + (offset + size / 2) * step,
         y1: 0,
         y2: k,
         fill: color,
-        rx: rain ? 0 : 2,
-        ...(rain && span / items.length < 3 ? { stroke: color, strokeWidth: 1.6 } : {}),
+        rx: 2,
       },
     )
   if (cmp) {
@@ -403,8 +426,13 @@ function draw(el, series) {
     }
   } else if (rain) {
     const rates = items.map((d) => ({ ...d, b: d.b == null ? null : rate(d.b) }))
+    const amounts =
+      items[0].a != null && series.from < items[0].x ? [{ x: series.from, a: 0 }, ...items] : items
+    const curve = { x: 'x', curve: 'step-after' }
     marks.push(
-      bars('a', blue, 0, 0.65),
+      Plot.areaY(amounts, { ...curve, y1: 0, y2: 'a', fill: blue, fillOpacity: 0.1 }),
+      Plot.lineY(amounts, { ...curve, y: 'a', stroke: blue, strokeWidth: 2.8 }),
+      Plot.dot(items.slice(-1), { x: 'x', y: 'a', fill: blue, stroke: 'var(--card)', r: 4 }),
       line('b', sea, null, rates),
       Plot.dot(
         rates.filter((d) => d.b > 0 && span / items.length > 2),
@@ -477,7 +505,7 @@ function draw(el, series) {
     series,
     items,
     x,
-    ({ p }) => {
+    ({ p, a: amount }) => {
       if (cmp) {
         const label = (title, s) =>
           `${title}: ${showValue(field, s.value)}${s.partial && s.value != null ? ' · ' + T.partial : ''}${s.stamp ? ' · ' + timeLabel(s.stamp) : ''}`
@@ -490,8 +518,16 @@ function draw(el, series) {
       }
       const result = [p.time ? timeLabel(p.time) : p.key ? dateLabel(p.key) : T.empty]
       if (p.gap && !p.stats) return [...result, T.empty]
+      if (rain) result.push(`${T.accumulated}: ${unit('rain', amount)}`)
       for (const f of groups[key]) {
-        const name = f === 'rainRate' && !series.short ? T.maximumRate : station.names[f]
+        const name =
+          f === 'rain'
+            ? series.short
+              ? T.intervalRain
+              : T.dayRain
+            : f === 'rainRate' && !series.short
+              ? T.maximumRate
+              : station.names[f]
         const partial = p.stats && (p.gap || p.stats[f]?.n !== p.stop - p.start)
         result.push(`${name}: ${showValue(f, p.v[f])}${partial && p.v[f] != null ? ' · ' + T.partial : ''}`)
       }

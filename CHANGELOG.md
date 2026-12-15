@@ -1,5 +1,12 @@
 # Versionshinweise
 
+## 1.3.0 · 15. Dezember 2026
+
+- Die Übersicht beginnt standardmäßig um 00:00 Uhr in Stationszeit. „Heute“ und die zurückliegenden 24 Stunden sind getrennt auswählbar.
+- Die blaue Niederschlagskurve summiert die gemessenen Mengen innerhalb des gewählten Zeitraums. Beim Zoomen beginnt die Rechnung am Anfang des Ausschnitts neu.
+- Der Wertezeiger zeigt die laufende Summe, die einzelne Intervall- bzw. Tagesmenge und die getrennte Regenrate. Bei Tagesauflösung wird die Spitzenrate angezeigt.
+- Auch die kleinen Kurven der Übersicht beginnen am Tagesanfang. Die Stationsdiagnose umfasst weiterhin die letzten 24 Stunden.
+
 ## 1.2.1 · 15. Dezember 2026
 
 Die Regenkachel warnt erst unter 99 % Datenabdeckung. Bei kleineren Lücken erscheint ein neutrales Infosymbol. Ein Tipp auf das Symbol zeigt die Abdeckung seit Mitternacht und die fehlenden Messintervalle. Die Tagessumme umfasst weiterhin ausschließlich gemessenen Niederschlag.

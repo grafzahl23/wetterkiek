@@ -843,12 +843,8 @@ select {
 .compare-controls .vs {
   margin-left: auto;
 }
-.chart-key .block {
-  width: 9px;
-  height: 12px;
-  background: var(--blue);
-  border: 0;
-  border-radius: 2px;
+.chart-key .rain-total {
+  border-color: var(--blue);
 }
 .chart-title {
   display: flex;

@@ -6,7 +6,7 @@
 
 Oben steht die **Zeit der letzten Archivmessung** in Stationszeit. Wird der Datenstand zu alt, wechselt die Markierung von Grün auf Orange und der Kopf nennt das Datum der letzten Messung. Ein Klick auf diesen Hinweis lädt die Seite neu. Wie schnell die Anzeige umschaltet, regelt die [Warnschwelle](konfiguration.md#berichtsintervall-und-warnschwelle).
 
-Das Wetterbild zeigt Temperatur, Tagesmaximum, Tagesminimum und Taupunkt. Klick oder Tipp auf eine Messkachel öffnet den passenden Verlauf. Die Zahl in der Regenkachel ist die **Summe des laufenden Archivtages**. Die kleinen Balken dahinter sind dagegen 24 Stundenwerte rückwärts ab der jüngsten Messung. Eine kurze Linie bedeutet trocken, eine leere Stunde bedeutet fehlende Messungen.
+Das Wetterbild zeigt Temperatur, Tagesmaximum, Tagesminimum und Taupunkt. Klick oder Tipp auf eine Messkachel öffnet den passenden Verlauf. Die vier Startdiagramme zeigen standardmäßig **„Heute“ von 00:00 Uhr in Stationszeit bis zur letzten Messung**. Die kleinen Kurven der Kacheln beziehen sich ebenfalls auf den laufenden Archivtag. Die Regenkachel zeigt die bisherige Tagessumme.
 
 Bei Lücken in der heutigen Niederschlagsmessung erscheint rechts neben „Niederschlag“ ein **Infosymbol**. Erst bei **weniger als 99 %** Datenabdeckung wird daraus ein Warnsymbol. Tippe auf das Symbol, um Abdeckung und Zahl der fehlenden Messintervalle einzublenden. Ein weiterer Tipp schließt die Details. Bei einem Taktwechsel kann statt der Anzahl die fehlende Zeit angezeigt werden.
 
@@ -22,13 +22,19 @@ Unter den vier Diagrammen liegt die eingeklappte Diagnose. Beim Öffnen lädt We
 
 ## Verlauf und Messpunkte
 
-1. Wähle 24 Stunden, 7 Tage, 30 Tage, ein Jahr oder unter „Freie Wahl“ zwei Kalendertage. Die 24 Stunden reichen exakt bis zur letzten Messung. 7 und 30 Tage schließen den laufenden Archivtag ein. „1 Jahr“ beginnt am ersten Tag des ältesten der zwölf gezeigten Monate.
+1. Wähle „Heute“, 24 Stunden, 7 Tage, 30 Tage, ein Jahr oder unter „Freie Wahl“ zwei Kalendertage. „Heute“ beginnt um Mitternacht, auch an Tagen mit Zeitumstellung. Ein WeeWX-Intervall, das genau um Mitternacht endet, schließt den vorigen Tag ab. Die 24 Stunden reichen rückwärts ab der letzten Messung. 7 und 30 Tage schließen den laufenden Archivtag ein. „1 Jahr“ beginnt am ersten Tag des ältesten der zwölf gezeigten Monate.
 2. Klicke oder tippe auf einen Punkt. Der Wert bleibt stehen. Mit ‹ und › wechselst du auch bei dicht beieinanderliegenden Punkten jeweils ein Intervall weiter. Mit × löst du die Markierung.
 3. Ziehe waagerecht über einen Bereich, um ihn in den zugehörigen Diagrammen zu vergrößern. Beispiel: Aus sieben Tagen drei auswählen und anschließend eine einzelne Regenstunde vergrößern. „Zoom zurücksetzen“ stellt die Ausgangsauswahl wieder her.
 
 **Tastatur:** Mit Tab ins Diagramm springen, mit Pfeiltasten navigieren, mit Enter markieren. Umschalt + Pfeiltaste wählt einen Bereich, Enter zoomt, Escape hebt die Auswahl auf. Pos1 und Ende springen an die Ränder.
 
 Bis einschließlich sieben Tagen erscheinen die archivierten Intervalle, bei längeren Zeiträumen Tageswerte. Die Temperatur wird über die tatsächlich belegte Zeit gemittelt. Niederschlag wird summiert; die Regenrate ist eine Intensität, bei Tageswerten die Spitzenrate. Windpfeile zeigen, **woher** der Wind kommt. Für die mittlere Richtung werden Dauer und Windgeschwindigkeit berücksichtigt. Bei Windstille bleibt die Richtung leer.
+
+### Niederschlagsmenge und Regenrate
+
+Die **blaue Treppenkurve** zeigt an der linken Achse die Summe seit Beginn des gewählten Zeitraums. Regnet es erst 0,4 mm und später 0,8 mm, steigt sie zunächst auf 0,4 mm und dann auf 1,2 mm. Bei trockenem Wetter bleibt sie waagerecht. Über mehrere Tage läuft die Summe über Mitternacht weiter. Zoomst du nur auf den zweiten Schauer, endet die Kurve bei 0,8 mm.
+
+Die **türkise Kurve** zeigt an der rechten Achse die Regenrate des jeweiligen Messzeitpunkts, beispielsweise in mm/h. Sie wird nie aufaddiert. Bei Tageswerten zeigt sie die gemessene Tagesspitze. Durch Markieren eines Punktes siehst du zusätzlich zur laufenden Summe die einzelne Intervall- oder Tagesmenge. Bei Messlücken wird die Kurve unterbrochen und anschließend mit den belegten Mengen fortgesetzt.
 
 ## Vergleich
 

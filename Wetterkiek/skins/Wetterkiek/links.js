@@ -21,13 +21,13 @@ function viewLink() {
   if (view <= 1) {
     const h = historyState
     const [a, b] = bounds(h.period, h.start, h.end, station.end)
-    const first = station.rows[0].time
+    const first = station.recentFirst ?? last.time
     const day = first.slice(11, 19) === '00:00:00' ? shiftDay(first.slice(0, 10), -1) : first.slice(0, 10)
     add({
       field: h.field,
       start: h.period ? (a < station.start ? station.start : a) : day,
       end: b,
-      from: h.fixed?.from ?? (!h.period ? last.t - 86400 : null),
+      from: h.fixed?.from ?? (h.period === TODAY ? station.today.start : !h.period ? last.t - 86400 : null),
       to: h.fixed?.to ?? (b === station.end ? last.t : null),
       za: h.zoom?.start,
       zb: h.zoom?.end,
@@ -81,7 +81,7 @@ async function openView() {
   view = last && /^[0-4]$/.test(get('v')) ? Number(get('v')) : 0
   const field = station.fields.includes(get('field')) ? get('field') : ''
   Object.assign(historyState, {
-    period: 0,
+    period: TODAY,
     field: '',
     start: station.end,
     end: station.end,

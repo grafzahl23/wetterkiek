@@ -2,7 +2,7 @@
 
 **Ein deutsch- und englischsprachiger Skin für WeeWX 5.** Wetterkiek macht aus den Messungen einer Wetterstation eine statische Website. Vom aktuellen Wetter führt ein Klick zum Tagesverlauf, zum Jahreskalender oder zum Vergleich mit früheren Jahren.
 
-[Installationspaket herunterladen](https://github.com/grafzahl23/wetterkiek/releases/download/v1.2.1/Wetterkiek-1.2.1.zip) · [Alle Releases](https://github.com/grafzahl23/wetterkiek/releases) · [Installation](docs/installation.md) · [Konfiguration](docs/konfiguration.md) · [Bedienung](docs/bedienung.md)
+[Installationspaket herunterladen](https://github.com/grafzahl23/wetterkiek/releases/download/v1.3.0/Wetterkiek-1.3.0.zip) · [Alle Releases](https://github.com/grafzahl23/wetterkiek/releases) · [Installation](docs/installation.md) · [Konfiguration](docs/konfiguration.md) · [Bedienung](docs/bedienung.md)
 
 <a href="docs/bilder/uebersicht.png"><img alt="Helle Desktop-Übersicht mit Wetterbild, Almanach und vier Diagrammen" src="docs/bilder/uebersicht.png" width="65%"></a>
 <a href="docs/bilder/mobil.png"><img alt="Dunkle Mobilansicht der Teststation" src="docs/bilder/mobil.png" width="30%"></a>
@@ -12,7 +12,7 @@
 ## Was kann ich mit Wetterkiek sehen?
 
 - **Was passiert gerade?** Wetterbild, Messwerte, Tagesextreme, Sonnenlauf und Mondphase. Ein Hinweis macht auf einen alten Datenstand aufmerksam.
-- **Wann kam der Regen?** Messpunkte markieren, Zeitbereiche aufziehen und die Ansicht über einen Link mit festen Datumsgrenzen teilen.
+- **Wann kam der Regen?** Die Regenmenge seit Mitternacht und die aktuelle Regenrate ablesen, Zeitbereiche aufziehen und die Ansicht über einen Link mit festen Datumsgrenzen teilen.
 - **Wie nass war das Jahr bisher?** Niederschlag bis zum letzten abgeschlossenen Tag mit demselben Zeitraum früherer Jahre vergleichen. [Beispiel ansehen](docs/bilder/stichtag.png)
 - **An welchem Tag war es am wärmsten?** Im farbigen Jahreskalender einen Tag auswählen und direkt zu den Einzelmessungen wechseln.
 - **Wie war das Klima im letzten Monat?** Monatliche und jährliche NOAA-Berichte lesen und als UTF-8-Text herunterladen.
@@ -22,13 +22,13 @@
 
 Du brauchst eine funktionierende **WeeWX-5-Station** mit Archiv, einen statischen Webserver und einen aktuellen Browser. Getestet mit WeeWX 5.6.0. Schriften, Grafiken und Diagrammbibliotheken liegen lokal. Node.js und ein zusätzlicher Anwendungsserver sind für den Betrieb nicht erforderlich.
 
-Sichere `weewx.conf`. Lade aus den [Release-Dateien](https://github.com/grafzahl23/wetterkiek/releases/latest) **`Wetterkiek-1.2.1.zip`** herunter. Das automatisch erzeugte GitHub-Quellarchiv „Source code“ ist kein WeeWX-Installationspaket.
+Sichere `weewx.conf`. Lade aus den [Release-Dateien](https://github.com/grafzahl23/wetterkiek/releases/latest) **`Wetterkiek-1.3.0.zip`** herunter. Das automatisch erzeugte GitHub-Quellarchiv „Source code“ ist kein WeeWX-Installationspaket.
 
 Führe die Befehle in der WeeWX-Umgebung mit Schreibrechten für die Station aus. Für Ubuntu mit Dienstbenutzer `weewx` gibt es eine [Schritt-für-Schritt-Anleitung](docs/installation.md#ubuntu-mit-systemdienst).
 
 ```sh
 CFG=/etc/weewx/weewx.conf
-weectl extension install Wetterkiek-1.2.1.zip --config="$CFG"
+weectl extension install Wetterkiek-1.3.0.zip --config="$CFG"
 weectl report run WetterkiekReport --config="$CFG"
 ```
 

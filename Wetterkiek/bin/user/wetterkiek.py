@@ -141,7 +141,7 @@ class Publication:
             self.archive_changed |= url != years.get(year, {}).get('url')
             years[year] = dict(url=url, months=months, fields=sorted(fields))
         # Nur im HTML ergänzen, nicht in den unveränderlichen Jahresdateien.
-        return dict(today, rainCoverage=rain_coverage(details, today['start']))
+        return dict(today, midnight=iso(today['start']), rainCoverage=rain_coverage(details, today['start']))
 
     def recent(self, db, model, today, diagnostics):
         """Stabile Stundenpfade, geteilte Zeitachse, Diagnose getrennt laden."""

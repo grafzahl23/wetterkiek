@@ -94,7 +94,18 @@ async function check(browser, site) {
   console.log(site, initial[0], initial[1], initial[3], initial[4].outTemp, initial[5])
   assert.equal(initial[3], site === 'wetterkiek' ? 'de' : 'en')
   assert.equal(initial[4].outTemp, site === 'us' ? '°F' : '°C')
-  assert.equal(initial[1], 72)
+  assert.equal(initial[1], 50)
+  assert.equal(await page.locator('.period .active').innerText(), site === 'wetterkiek' ? 'Heute' : 'Today')
+  for (const chart of await page.locator('.overview-charts .graph').all()) {
+    assert.match(await chart.innerText(), /00:00/)
+    assert(
+      await chart.evaluate(
+        (el) =>
+          graphs.get(el).from === station.today.start &&
+          graphs.get(el).points.every((p) => p.t > station.today.start),
+      ),
+    )
+  }
   assert.match(await page.locator('.stamp').innerText(), /16:40/)
   assert.match(await page.locator('.almanac').innerText(), /04:54/)
   const select = async (id, value) => page.selectOption('#' + id, String(value))
@@ -108,6 +119,16 @@ async function check(browser, site) {
   assert.match(await page.locator('.tip:visible').first().innerText(), /141\s?°/)
   await graph.hover()
   await page.mouse.move(0, 0)
+  if (site === 'wetterkiek') {
+    const rain = page.locator('[data-chart=rain]')
+    await rain.press('End')
+    assert.match(
+      await rain.locator('.tip').innerText(),
+      /Kumuliert: 0,4 mm.*Im Intervall: 0,0 mm.*Regenrate: 0,0 mm\/h/s,
+    )
+    await period(0)
+    assert.equal(await rain.evaluate((el) => graphs.get(el).points.length), 72)
+  }
   await period(1)
   assert.equal(urls.filter((u) => /\d{4}-\d\d-\d\d\.json$/.test(u)).length, 6)
   const before = urls.length
@@ -452,7 +473,8 @@ async function linksAndDates(browser) {
   await temperature.press('Enter')
   await openCopy()
   await page.waitForSelector('.tip.pinned')
-  assert.equal(await temperature.evaluate((el) => graphs.get(el).points.length), 72)
+  assert.equal(await temperature.evaluate((el) => graphs.get(el).points.length), 50)
+  assert.match(await temperature.innerText(), /00:00/)
   await open(page, 1)
   await page.click('[data-period="1"]')
   await page.selectOption('#metric', 'rain')

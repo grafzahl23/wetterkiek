@@ -93,32 +93,28 @@ function almanac() {
   </section>`
 }
 function spark(field) {
-  if (station.rows.length === 1 && station.parts.length > 1) return ''
-  if (field === 'rain') {
-    const hours = hourlyRain(station.rows)
-    const max = d3.max(hours)
-    if (max == null) return ''
-    return `<svg class="spark" viewBox="0 0 72 30" aria-hidden="true" style="color:var(--tone)">
-      ${hours
-        .map((v, i) => {
-          if (v == null) return ''
-          const height = v ? Math.max(4, (26 * v) / max) : 1.5
-          return `<rect x="${3 * i}" y="${28 - height}" width="2.4" height="${height}" rx=".7" fill="currentColor" opacity="${v ? 1 : 0.45}"/>`
-        })
-        .join('')}</svg>`
+  if (station.rows.length === 1 && station.rows[0].t - station.rows[0].seconds > station.today.start)
+    return ''
+  const rain = field === 'rain'
+  const rows = intervals(station.rows, station.today.start, last.t)
+  const values = rain ? cumulativeRain(rows) : rows.map((r) => r.v[field])
+  const hi = d3.max(values)
+  if (hi == null) return ''
+  if (rain && values[0] != null) {
+    rows.unshift({ t: station.today.start })
+    values.unshift(0)
   }
-  const values = station.rows.map((r) => r.v[field]),
-    [lo, hi] = d3.extent(values)
-  if (lo == null) return ''
-  const x = (i) => (i * 72) / Math.max(values.length - 1, 1)
+  const lo = rain ? 0 : d3.min(values)
+  const x = (i) => ((rows[i].t - station.today.start) * 72) / (last.t - station.today.start)
   const y = (v) => 26 - ((v - lo) / (hi - lo || 1)) * 23
   const path = d3
     .line()
+    .curve(rain ? d3.curveStepAfter : d3.curveLinear)
     .defined((v) => v != null)
     .x((v, i) => x(i))
     .y(y)
   return `<svg class="spark" viewBox="0 0 74 32" aria-hidden="true" style="color:var(--tone)">
-    <path d="${path(values)}" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>`
+    <path d="${path(values)}" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"/></svg>`
 }
 function rainDetails({ percent, missing, seconds }) {
   const gap =
@@ -195,7 +191,7 @@ function dashboard() {
 let view = 0,
   sequence = 0,
   fromCalendar = false
-const historyState = { period: 0, field: '', start: station.end, end: station.end }
+const historyState = { period: TODAY, field: '', start: station.end, end: station.end }
 const coverageKey = `wetterkiek:${location.pathname}:coverage`
 const coverageChoices = [
   ['auto', T.autoCoverage],
@@ -255,12 +251,15 @@ async function showDiagnostics(panel) {
   const body = panel.querySelector('.diagnostic-body')
   body.textContent = T.load
   try {
-    const records = await loadParts(station.diagnostics, last.t - 86400, last.t, true)
+    const [records, weather] = await Promise.all([
+      loadParts(station.diagnostics, last.t - 86400, last.t, true),
+      recentRows(),
+    ])
     if (!panel.isConnected) return
     const readings = new Map(
       records.map(([t, ...values]) => [t, Object.fromEntries(diagnostics.map((k, i) => [k, values[i]]))]),
     )
-    const rows = station.rows.map((row) => ({ ...row, v: readings.get(row.t) ?? {} }))
+    const rows = weather.map((row) => ({ ...row, v: readings.get(row.t) ?? {} }))
     const has = (key) => rows.some((row) => row.v[key] != null)
     const current = diagnostics.filter(has).map((key) => [key, rows.findLast((r) => r.v[key] != null)])
     const keys = []
@@ -341,11 +340,10 @@ function historyControls() {
   const controls =
     view === 0 ? `<h2>${T.history}</h2>` : select('metric', [['', T.group], ...metrics], h.field, T.field)
   return `<div class="row section-row">${controls}
-    <div class="period">${T.periods
-      .slice(0, view ? 5 : 4)
+    <div class="period">${[TODAY, 0, 1, 2, 3, ...(view ? [4] : [])]
       .map(
-        (text, i) =>
-          `<button data-period="${i}" aria-pressed="${i === h.period}" class="${i === h.period ? 'active' : ''}">${text}</button>`,
+        (i) =>
+          `<button data-period="${i}" aria-pressed="${i === h.period}" class="${i === h.period ? 'active' : ''}">${i === TODAY ? T.todayPeriod : T.periods[i]}</button>`,
       )
       .join('')}</div>
     ${view === 0 ? `<button class="link" data-view="1">${T.toHistory} ${icon('right')}</button>` : ''}</div>
@@ -370,9 +368,10 @@ async function showHistory(id) {
     'beforeend',
     `<div class="history-area">${historyControls()}<div id="result" aria-live="polite"></div></div>`,
   )
-  if (view === 0 || !h.period) {
-    await recentRows()
+  if (view === 0 || h.period === TODAY) {
+    const rows = await loadDay(station.today)
     if (id !== sequence) return
+    station.rows = rows
     if (!view) {
       $('.overview').innerHTML = dashboard()
       main.querySelectorAll('.card').forEach((el) => sparkObserver.observe(el))
@@ -656,8 +655,8 @@ $('#page').addEventListener('click', (e) => {
   if (d.view != null || field) {
     view = field ? 1 : Number(d.view)
     if (view === 1) h.field = field || ''
-    if (view === 0 && h.period === 4) {
-      h.period = 0
+    if (view === 0) {
+      h.period = TODAY
       h.fixed = null
       h.zoom = null
     }

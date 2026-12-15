@@ -14,15 +14,16 @@ function dates(start, end) {
 const peak = (field) => field === 'rainRate' || field === 'windGust'
 const hasExtremes = (field) => !peak(field) && field !== 'rain' && field !== 'windDir'
 
-// 24 gleich breite Stunden bis zum jüngsten Intervall, unabhängig von der Archivfrequenz.
-function hourlyRain(rows) {
-  const end = rows.at(-1).t
-  const hours = Array(24).fill(null)
-  for (const { t, v } of rows) {
-    const i = 23 - Math.floor((end - t) / 3600)
-    if (i >= 0 && i < 24 && v.rain != null) hours[i] = (hours[i] ?? 0) + v.rain
-  }
-  return hours
+const TODAY = 5
+
+// Erst nach der Bereichsauswahl summieren. Originalwerte bleiben für Statistik und Zoom erhalten.
+function cumulativeRain(points) {
+  let total = 0
+  return points.map(({ v }) => {
+    if (v.rain == null) return null
+    total += v.rain
+    return total
+  })
 }
 function direction(x, y, weight) {
   if (!weight || Math.hypot(x, y) <= weight * 1e-10) return null
@@ -102,10 +103,10 @@ async function loadParts(urls, start, end, diagnostic = false) {
   return chunks.flat().filter((row) => timestamp(row) > start && timestamp(row) <= end)
 }
 async function recentRows() {
-  if (!station.parts.length) return
   const rows = await loadParts(station.parts, last.t - 86400, last.t)
   if (rows.at(-1)?.t !== last.t) throw Error('Incomplete upload')
-  station.rows = rows
+  station.recentFirst = rows[0].time
+  return rows
 }
 async function loadDay(day) {
   if (!day) return []
@@ -123,6 +124,7 @@ async function loadYears(index, years) {
   return days
 }
 function bounds(period, start, end, last) {
+  if (period === TODAY) return [last, last]
   if (period === 4) return [start, end]
   const [y, m] = last.split('-').map(Number)
   const first =
@@ -171,12 +173,15 @@ async function historyData(period, start, end, zoom, fixed) {
     }
   }
   const last = station.rows.at(-1)
-  if (!period) {
-    const from = last.t - 86400
+  if (period === TODAY || period === 0) {
+    const today = period === TODAY
+    const from = today ? station.today.start : last.t - 86400
+    const rows = today ? station.rows : await recentRows()
     return {
-      points: intervals(station.rows, from, last.t),
+      points: intervals(rows, from, last.t),
       short: true,
-      first: station.rows[0].time,
+      midnight: today,
+      first: today ? station.today.midnight : rows[0].time,
       last: last.time,
       from,
       to: last.t,
@@ -213,9 +218,13 @@ async function historyData(period, start, end, zoom, fixed) {
     days[lastDay].stop + (range.length - 1 - range.indexOf(lastDay)) * 86400,
   )
   const points = intervals(rows, from, to)
+  const midnight = fixed?.from === days[firstDay].start
   return {
     ...result,
-    ...(fixed?.from ? { first: rows[0].time, last: rows.at(-1).time } : {}),
+    midnight,
+    ...(fixed?.from
+      ? { first: midnight ? firstDay + 'T00:00:00' : rows[0].time, last: rows.at(-1).time }
+      : {}),
     points,
     from,
     to,
