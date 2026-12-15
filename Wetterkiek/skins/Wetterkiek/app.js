@@ -437,15 +437,23 @@ function setupDiagnostics() {
   }
 }
 
-async function showComparison(id, index, years) {
+async function comparisonSeries(index, years, source) {
   const { year, ref, month, field, coverage, zoom, cutoff } = compareState
   const mode = hasExtremes(field) ? compareState.mode : 'mean'
+  const used = ref ? [year, ref] : cutoff ? years.filter((y) => y <= year) : years
+  const days = await loadYears(index, used, source)
+  const options = { mode, coverage, lastDay: cutoff ? shiftDay(cutoff, 1) : source.end, zoom, cutoff }
+  const data = comparisonData(days, used, field, year, month, ref, options)
+  return { ...data, year, month, field, ref, years, mode }
+}
+
+async function showComparison(id, index, years) {
+  const { year, ref, month, field, coverage, mode, cutoff } = compareState
   const modes = [
     ['mean', T.mean],
     ['min', T.low],
     ['max', T.high],
   ]
-  const metric = field === 'rain' ? T.sum : peak(field) ? T.high : modes.find(([v]) => v === mode)[1]
   const choices = [
     ['', cutoff ? T.prior : T.archive],
     ...yearOptions(years.filter((y) => (cutoff ? y < year : y !== year))),
@@ -462,12 +470,30 @@ async function showComparison(id, index, years) {
       <label class="vs">${cutoff ? dateLabel(cutoff) : T.year + select('year', yearOptions(years), year, T.year)}</label>
       <label>${T.reference}${select('reference', choices, ref, T.reference)}</label>
     </div>${ref ? '' : `<label class="coverage">${T.coverage}${select('coverage', coverageChoices, coverage, T.coverage)}</label>`}
-    <div id="result" aria-live="polite"></div></section>`
-  const used = ref ? [year, ref] : cutoff ? years.filter((y) => y <= year) : years
-  const days = await loadYears(index, used)
+    <div id="result" aria-live="polite"></div></section>
+    <section class="panel numbers" tabindex="-1" aria-labelledby="table-title" hidden></section>`
+  const series = await comparisonSeries(index, years, station)
   if (id !== sequence) return
-  const options = { mode, coverage, lastDay: cutoff ? shiftDay(cutoff, 1) : station.end, zoom, cutoff }
-  const series = { ...comparisonData(days, used, field, year, month, ref, options), year, month, field, ref }
+  $('.title').insertAdjacentHTML(
+    'beforeend',
+    `<button class="link jump">${T.toTable} ${icon('down')}</button>`,
+  )
+  $('.jump').onclick = () => {
+    $('.numbers').focus({ preventScroll: true })
+    $('.numbers').scrollIntoView({ block: 'start' })
+  }
+  displayComparison(series)
+}
+
+function roundedDifference(field, delta) {
+  return delta == null ? null : Number(delta.toFixed(station.digits[field])) || 0
+}
+
+function displayComparison(series) {
+  const { year, ref, month, field, years, mode } = series
+  const { coverage, cutoff, zoom } = compareState
+  const metric =
+    field === 'rain' ? T.sum : peak(field) || mode === 'max' ? T.high : mode === 'min' ? T.low : T.mean
   const missing = series.points.filter((p) => !ref && !p.b.n).map((p) => (month ? p.index : p.label))
   const automatic = coverage === 'auto' && !month
   const fallback = automatic && !ref ? series.points.filter((p) => p.b.partial) : []
@@ -475,7 +501,7 @@ async function showComparison(id, index, years) {
   const title = (y) =>
     cutoff ? y : y === station.end.slice(0, 4) ? `${y} · ${T.stamp} ${dateLabel(station.end)}` : y
   const baseline = series.baseline
-  const difference = series.delta != null ? Number(series.delta.toFixed(station.digits[field])) || 0 : null
+  const difference = roundedDifference(field, series.delta)
   const comparison = cutoff
     ? `<p class="note">${T.through}: ${dateLabel(cutoff)}${ref ? '' : ' · ' + T.samePeriod}</p>
     <p class="note">${ref ? '' : `${T.prior}: <b>${showValue(field, baseline.value)}</b> · ${baseline.n} ${baseline.n === 1 ? T.oneYear : T.years}${baseline.partial ? ' · ' + T.partial : ''} · `}
@@ -489,15 +515,106 @@ async function showComparison(id, index, years) {
     <div class="graph" tabindex="0" data-chart="comparison" aria-label="${T.views[2]}, ${T.keys}. ${T.zoomKeys}"></div>
     <div class="row">${series.totals.map((s) => `<p class="note">${s.year} · ${metric}: <b>${showValue(field, s.value)}</b> ${s.stamp ? `· ${timeLabel(s.stamp)}` : ''} ${s.partial ? `(${T.partial})` : ''}</p>`).join('')}</div>
     ${comparison}
-    ${
-      ref
-        ? ''
-        : `<p class="archive-note"><b>${T.archive}:</b> ${note}
-      ${fallback.length ? `<br><b>${T.withGaps}:</b> ${fallback.map(({ label, b }) => `${label}: ${showValue(field, b.value)} (${b.n} ${b.n === 1 ? T.oneYear : T.years})`).join(' · ')}` : ''}
-      ${missing.length ? `<br><b>${T.noReference}:</b> ${missing.join(', ')}. ${T.coverageHint}` : ''}</p>`
-    }
     ${years.length === 1 ? `<p class="note">${T.only}</p>` : ''}`
+  const explanation = ref
+    ? ''
+    : `<details><summary>${T.calculation}</summary>
+    <p class="archive-note">${note}
+      ${fallback.length ? `<br><b>${T.withGaps}:</b> ${fallback.map(({ label, b }) => `${label}: ${showValue(field, b.value)} (${b.n} ${b.n === 1 ? T.oneYear : T.years})`).join(' · ')}` : ''}
+      ${missing.length ? `<br><b>${T.noReference}:</b> ${missing.join(', ')}. ${T.coverageHint}` : ''}</p></details>`
+  comparisonTable(series, metric, explanation)
   observe(series)
+}
+
+function comparisonTable(series, metric, explanation) {
+  const { field, year, month, points, ref } = series
+  const { cutoff } = compareState
+  const label = `${station.names[field]} · ${metric}${station.units[field] ? ' in ' + station.units[field] : ''}`
+  const deltas = points.map((p) => roundedDifference(field, p.delta))
+  const max = Math.max(...deltas.map(Math.abs)) || 1
+  const withGaps = !ref && points.some((p) => p.b.partial)
+  const compact = (full, short) => `<span class="wide">${full}</span><span class="narrow">${short}</span>`
+  const reference = ref || (cutoff ? compact(T.priorMean, T.priorShort) : compact(T.archive, T.archiveShort))
+  const detail = (s) => {
+    const coverage = `${axisNumber(Math.floor(s.coverage * 10000) / 100)} %`
+    const stamp = s.stamp || (peak(field) && s.high)
+    const value =
+      s.value == null ? (field === 'windDir' && s.n ? T.noDirection : T.empty) : showValue(field, s.value)
+    return `<span><b>${s.year}</b> · ${value}${stamp ? ` · ${timeLabel(stamp)}` : ''} · ${T.coverage}: ${coverage}</span>`
+  }
+  function row({ a, b, label: period, index }, i) {
+    const delta = deltas[i]
+    const direction = delta > 0 ? 'plus' : delta < 0 ? 'minus' : ''
+    const lastDay = cutoff && index === +cutoff.slice(5, 7) ? +cutoff.slice(8) : null
+    const prefix = lastDay ? `1${lastDay > 1 ? '–' + lastDay : ''}${T.daySeparator} ` : ''
+    const name = prefix + period
+    const short = month
+      ? period.replace(T.months[month - 1], T.months[month - 1].slice(0, 3))
+      : prefix + period.slice(0, 3)
+    const years =
+      !ref &&
+      b.used
+        .map((s) => s.year)
+        .sort()
+        .join(', ')
+    const baseline = ref
+      ? detail(b)
+      : `<span>${cutoff ? T.prior : T.archive}: ${showValue(field, b.value)}${years ? ` · ${b.n} ${b.n === 1 ? T.oneYear : T.years}: ${years}` : ''}</span>`
+    return `<tr class="values" data-point="${i}">
+      <th scope="row"><button aria-expanded="false" aria-controls="extra-${index}" aria-label="${name}: ${T.details}">
+      ${icon('expand')}${compact(name, short)}</button></th>
+      <td class="measured">${fmt(field, a.value)}</td>
+      <td>${!ref && b.partial ? `<i class="ring" role="img" aria-label="${T.tableGaps}" title="${T.tableGaps}"></i>` : ''}${fmt(field, b.value)}</td>
+      ${ref ? '' : `<td class="years" title="${years}">${b.n || '–'}</td>`}
+      <td class="diff ${direction}"><div>
+        <span class="track" aria-hidden="true"><i style="width:${(Math.abs(delta) / max) * 50}%"></i></span>
+        <strong>${delta > 0 ? '+' : ''}${fmt(field, delta)}</strong>
+      </div></td>
+      </tr><tr hidden class="extra" id="extra-${index}"><td colspan="${ref ? 4 : 5}">
+      <div><b>${name} · ${station.names[field]} · ${metric}</b>${detail(a)}${baseline}</div></td></tr>`
+  }
+  const section = $('.numbers')
+  // Bei einem neuen Messwert aufgeklappte Zeilen und den Tastaturfokus beibehalten.
+  const expanded = [...section.querySelectorAll('.expanded')].map((tr) => tr.dataset.point)
+  const noteOpen = !!section.querySelector('details[open]')
+  const focused = document.activeElement
+  const current = focused.closest('.values')?.dataset.point
+  section.hidden = false
+  section.innerHTML = `<div class="row"><h2 id="table-title">
+    ${icon('table')}${month ? `${T.days} · ${T.months[month - 1]}` : T.monthlyValues}</h2>
+    <span>${label}</span></div>
+    <table aria-label="${label}"><thead><tr>
+      <th scope="col">${month ? T.day : T.month}</th>
+      <th scope="col"><i class="swatch"></i>${year}</th>
+      <th scope="col"><i class="swatch ${ref ? 'ref' : 'avg'}"></i>${reference}</th>
+      ${ref ? '' : `<th scope="col" class="years">${T.yearsInMean}</th>`}
+      <th scope="col">${compact(T.difference, T.deltaShort)}</th>
+    </tr></thead><tbody>${points.map(row).join('')}</tbody></table>
+    <div class="meta"><span>${withGaps ? `<i class="ring"></i>${T.tableGaps} ` : ''}${T.rounding}</span>
+      <button class="link" data-up>${T.toChart} ${icon('up')}</button></div>${explanation}`
+  $('[data-up]').onclick = () => {
+    $('.graph').focus({ preventScroll: true })
+    window.scrollTo(0, 0)
+  }
+  const rows = section.querySelectorAll('.values')
+  function toggle(tr) {
+    const open = tr.classList.toggle('expanded')
+    tr.nextElementSibling.hidden = !open
+    tr.querySelector('button').setAttribute('aria-expanded', String(open))
+  }
+  section.querySelector('tbody').onclick = (e) => {
+    const tr = e.target.closest('.values')
+    if (tr) toggle(tr)
+  }
+  for (const i of expanded) if (rows[i]) toggle(rows[i])
+  if (noteOpen) section.querySelector('details').open = true
+  if (current != null) rows[current]?.querySelector('button').focus({ preventScroll: true })
+  if (focused.matches('summary')) section.querySelector('summary')?.focus({ preventScroll: true })
+  if (focused.matches('[data-up]')) $('[data-up]').focus({ preventScroll: true })
+  series.onPin = (i) => {
+    section.querySelector('.marked')?.classList.remove('marked')
+    rows[i]?.classList.add('marked')
+  }
 }
 
 let activeDays

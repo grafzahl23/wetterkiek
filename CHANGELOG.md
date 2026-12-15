@@ -1,5 +1,11 @@
 # Versionshinweise
 
+## 1.5.0 · 15. Dezember 2026
+
+- Die Vergleichstabelle unter dem Diagramm zeigt Monats- oder Tageswerte, Referenz und Abweichung. Sie folgt der Auswahl, dem Zoom und der Markierung im Diagramm.
+- Aufklappbare Zeilen zeigen Datenabdeckung, beteiligte Archivjahre und Messzeitpunkte von Extremwerten. Auf schmalen Geräten bleibt die Tabelle kompakt.
+- Bei neuen Messwerten aktualisieren sich das Diagramm und die Tabelle für den laufenden Zeitraum gemeinsam. Geöffnete Zeilen bleiben erhalten.
+
 ## 1.4.1 · 15. Dezember 2026
 
 - Nach einer Auswahl per Touch wird das Menü beim Aktualisieren der Ansicht nicht erneut fokussiert. Das verhindert unter anderem das sofortige Wiederöffnen der Messgrößenauswahl im Jahresvergleich auf dem iPhone. Bei Tastaturbedienung bleibt der Fokus erhalten.

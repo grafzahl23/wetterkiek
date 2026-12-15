@@ -341,6 +341,11 @@ function archiveMean(field, stats, policy = 'strict', lastDay) {
   } else if (n) value = numbers.reduce((s, v) => s + v, 0) / n
   return { value, n, partial: used.some((s) => s.partial), used }
 }
+function comparisonDelta(field, a, b) {
+  if (a.value == null || b?.value == null) return null
+  const delta = a.value - b.value
+  return field === 'windDir' ? ((delta + 540) % 360) - 180 : delta
+}
 function comparisonData(days, years, field, year, month, ref, options = {}) {
   const { mode, coverage = 'auto', lastDay, zoom, cutoff } = options
   const until = cutoff ? Number(cutoff.slice(5, 7)) : 12
@@ -354,13 +359,16 @@ function comparisonData(days, years, field, year, month, ref, options = {}) {
     const m = month || i + 1,
       d = month ? i + 1 : 0
     const entries = years.map((y) => periodStat(days, field, y, m, d, mode, m === until ? limit : 31))
+    const a = entries[years.indexOf(year)]
+    const b = ref
+      ? entries[years.indexOf(ref)]
+      : archiveMean(field, cutoff ? entries.filter((s) => s.year < year) : entries, policy, lastDay)
     return {
-      label: month ? `${d}. ${T.months[m - 1]}` : T.months[m - 1],
+      label: month ? `${d}${T.daySeparator ?? '.'} ${T.months[m - 1]}` : T.months[m - 1],
       index: i + 1,
-      a: entries[years.indexOf(year)],
-      b: ref
-        ? entries[years.indexOf(ref)]
-        : archiveMean(field, cutoff ? entries.filter((s) => s.year < year) : entries, policy, lastDay),
+      a,
+      b,
+      delta: comparisonDelta(field, a, b),
       entries,
     }
   })
@@ -390,7 +398,5 @@ function comparisonData(days, years, field, year, month, ref, options = {}) {
           policy,
           lastDay,
         ))
-  let delta = baseline?.value != null && totals[0].value != null ? totals[0].value - baseline.value : null
-  if (field === 'windDir' && delta != null) delta = ((delta + 540) % 360) - 180
-  return { points, totals, baseline, delta }
+  return { points, totals, baseline, delta: comparisonDelta(field, totals[0], baseline) }
 }

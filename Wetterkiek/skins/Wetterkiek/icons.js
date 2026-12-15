@@ -6,6 +6,8 @@ const paths = {
   Übersicht: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   Verlauf: 'M3 3v18h18M6 15l4-5 4 3 7-8',
   Vergleich: 'M4 20v-7h4v7zm6 0V4h4v16zm6 0V9h4v11z',
+  table: 'M5 4h14q3 0 3 3v10q0 3-3 3H5q-3 0-3-3V7q0-3 3-3M2 10h20M2 15h20M9 10v10',
+  expand: 'M9 5l7 7-7 7',
   Kalender:
     'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4m10-4v4M3 10h18M7 14h1m4 0h1m4 0h1M7 17h1m4 0h1',
   Klimaberichte: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6M8 13h8m-8 4h6',

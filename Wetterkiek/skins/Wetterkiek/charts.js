@@ -135,6 +135,7 @@ function cursor(el, series, points, x, describe, selected) {
       .map((text) => `<span>${esc(text)}</span>`)
       .join('')
     if (pinned()) {
+      series.onPin?.(k)
       if (p.p.entries && !series.ref) {
         tip.lastElementChild.innerHTML =
           `<b>${T.coverage}</b>` +
@@ -161,6 +162,7 @@ function cursor(el, series, points, x, describe, selected) {
     overlay.selectAll('*').remove()
   }
   function clear() {
+    series.onPin?.(null)
     delete el.dataset.pin
     delete el.dataset.selecting
     drag = anchor = null

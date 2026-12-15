@@ -35,7 +35,19 @@ async function refreshWeather() {
     const panel = $('.diagnosis')
     const open = !!panel?.open
     const live = view <= 1 && !h.fixed && (!h.zoom || reset) && (h.period !== 4 || h.end === next.end)
-    let series, readings
+    let series, readings, comparison
+    // Vergleich und Tabelle wechseln zusammen. Historische und geteilte
+    // Stichtage bleiben fest; für den offenen Tag reicht der Stand aus dem HTML.
+    const chart = $('[data-chart=comparison]')
+    if (chart && !compareState.cutoff) {
+      const { year, ref, month } = compareState
+      const current = next.end.slice(0, 4)
+      if (newDay || ((year === current || ref === current) && (!month || month === +next.end.slice(5, 7)))) {
+        const index = await load(next.index)
+        const years = Object.keys(index.years).sort().reverse()
+        comparison = await comparisonSeries(index, years, next)
+      }
+    }
     if (view === 0 || (live && h.period === TODAY)) {
       next.rows = await loadDay(next.today)
       if (next.rows.at(-1)?.t !== latest.t) return
@@ -84,6 +96,7 @@ async function refreshWeather() {
       if (!open && panel) panel.querySelector('.diagnostic-body').replaceChildren()
     }
     if (series) replaceCharts($('#result'), () => displayHistory(series))
+    if (comparison) replaceCharts($('#result'), () => displayComparison(comparison))
     if (readings) {
       const body = panel.querySelector('.diagnostic-body')
       replaceCharts(body, () => displayDiagnostics(body, readings))

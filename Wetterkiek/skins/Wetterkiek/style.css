@@ -976,6 +976,287 @@ select {
 .archive-note b {
   color: var(--ink);
 }
+.numbers {
+  margin-top: 16px;
+  scroll-margin-top: 16px;
+  --lower: color-mix(in srgb, var(--blue) 78%, var(--ink));
+  --higher: color-mix(in srgb, var(--amber) 74%, var(--ink));
+}
+.numbers h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.numbers h2 svg {
+  color: var(--sea);
+  width: 21px;
+  height: 21px;
+}
+.numbers .row {
+  margin-bottom: 17px;
+  color: var(--muted);
+  font-weight: 650;
+  font-size: 13px;
+}
+.numbers .row h2 {
+  color: var(--ink);
+}
+.numbers table {
+  width: 100%;
+  border-spacing: 0;
+  text-align: right;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.numbers :is(td, th) {
+  padding: 0 16px;
+}
+.numbers th:first-child {
+  text-align: left;
+}
+.numbers thead th {
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 750;
+  height: 40px;
+}
+.numbers thead th:first-child {
+  border-radius: 9px 0 0 9px;
+}
+.numbers thead th:last-child {
+  border-radius: 0 9px 9px 0;
+}
+.numbers tbody tr.values > * {
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+}
+.numbers tbody tr.values .measured {
+  font-weight: 800;
+}
+.numbers tbody tr.values {
+  cursor: pointer;
+}
+.numbers tbody tr.values:is(:hover, .marked, .expanded),
+.numbers .extra {
+  background: color-mix(in srgb, var(--pale) 65%, var(--card));
+}
+.numbers .values button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 45px;
+  font-weight: 700;
+  scroll-margin-bottom: 85px;
+}
+.numbers .values svg {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}
+.numbers .expanded svg {
+  transform: rotate(90deg);
+  color: var(--sea);
+}
+.numbers .extra td {
+  text-align: left;
+  white-space: normal;
+  padding: 13px 16px 16px 40px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.numbers .extra div {
+  display: grid;
+  gap: 4px;
+}
+.numbers .extra b {
+  color: var(--ink);
+}
+.numbers .swatch,
+.numbers .ring {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  vertical-align: 1px;
+  border-radius: 3px;
+  background: var(--accent);
+}
+.numbers .ref {
+  background: var(--blue);
+}
+.numbers .avg {
+  width: 19px;
+  height: 0;
+  background: none;
+  border-top: 3px dashed var(--amber);
+  border-radius: 0;
+  vertical-align: 4px;
+}
+.numbers .ring {
+  border-radius: 50%;
+  background: none;
+  border: 2px solid var(--amber);
+  width: 9px;
+  height: 9px;
+}
+.numbers .years {
+  text-align: center;
+  color: var(--muted);
+}
+.numbers .diff {
+  width: 28%;
+}
+.numbers .diff div {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: flex-end;
+}
+.numbers .diff strong {
+  min-width: 62px;
+  font-weight: 800;
+}
+.numbers .track {
+  position: relative;
+  flex: 1;
+  height: 18px;
+}
+.numbers .track::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--line);
+}
+.numbers .track i {
+  position: absolute;
+  top: 5px;
+  height: 8px;
+  background: var(--amber);
+  left: 50%;
+  border-radius: 0 4px 4px 0;
+}
+.numbers .minus .track i {
+  background: var(--blue);
+  right: 50%;
+  left: auto;
+  border-radius: 4px 0 0 4px;
+}
+.numbers .plus {
+  color: var(--higher);
+}
+.numbers .minus {
+  color: var(--lower);
+}
+.numbers .meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 16px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.numbers details {
+  margin-top: 10px;
+  font-size: 13px;
+}
+.numbers summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--sea);
+}
+.numbers .archive-note {
+  margin: 8px 0 0;
+  border: 0;
+  padding: 0;
+}
+.numbers .narrow {
+  display: none;
+}
+@container (max-width:920px) {
+  .numbers :is(td, th) {
+    padding-inline: 9px;
+  }
+  .numbers .years {
+    display: none;
+  }
+}
+@container (max-width:710px) {
+  .title:has(.jump) {
+    position: relative;
+  }
+  .jump {
+    position: absolute;
+    top: 6px;
+    right: 0;
+    font-size: 13px;
+  }
+  .numbers .row {
+    display: grid;
+    gap: 3px;
+    margin-bottom: 12px;
+  }
+  .numbers .wide,
+  .numbers .track {
+    display: none;
+  }
+  .numbers .narrow {
+    display: inline;
+  }
+  .numbers :is(td, th) {
+    padding-inline: 6px;
+  }
+  .numbers .values button {
+    gap: 4px;
+  }
+  .numbers .diff {
+    width: auto;
+  }
+  .numbers .diff strong {
+    min-width: 0;
+  }
+  .numbers .extra td {
+    padding: 10px;
+  }
+  .numbers table {
+    font-size: 13px;
+  }
+  .numbers thead th {
+    font-size: 12px;
+  }
+  .numbers .swatch,
+  .numbers .ring {
+    margin-right: 4px;
+    width: 8px;
+    height: 8px;
+  }
+  .numbers .avg {
+    height: 0;
+    width: 14px;
+  }
+}
+@container (max-width:380px) {
+  .numbers :is(td, th) {
+    padding-inline: 3px;
+  }
+  .numbers .values button {
+    gap: 1px;
+  }
+  .numbers .swatch {
+    display: none;
+  }
+  .numbers table {
+    font-size: 12px;
+  }
+  .numbers thead th {
+    font-size: 11px;
+  }
+}
 .months {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

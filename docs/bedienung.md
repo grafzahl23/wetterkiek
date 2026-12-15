@@ -64,6 +64,16 @@ Wähle Messgröße, Kennzahl, Zeitraum, Jahr und Referenz. „Ganzes Jahr“ zei
 
 **Einzeljahr oder Archivmittel?** Ein Einzeljahr zeigt dessen Messwerte einschließlich gekennzeichneter Lücken. Für ein Archivmittel berechnet Wetterkiek zuerst die Kennzahl je Jahr. Dann zählt jedes geeignete Jahr einmal. Beispiel: Die drei Julimaxima 29, 33 und 34 °C ergeben ein mittleres Julimaximum von 32 °C. In der normalen Jahres- und Monatsansicht kann auch das ausgewählte Jahr zum Archivmittel beitragen.
 
+### Vergleichstabelle
+
+„Zur Tabelle“ springt vom Seitenkopf zu den Monats- oder Tageswerten unter dem Diagramm. Markierst du einen Punkt im Diagramm, hebt die Tabelle die passende Zeile hervor. Ziehst du einen Bereich auf, zeigt sie nur die sichtbaren Monate oder Tage. Mit „Zum Diagramm“ kommst du zurück zur Auswahl.
+
+Die Abweichung ist der Wert des gewählten Jahres minus Referenz. Orange steht für höhere, Blau für niedrigere Werte. Wetterkiek rundet erst nach der Berechnung. Für Windrichtungen zählt der kürzeste Winkel: 1° gegenüber 359° ergibt +2°. Fehlt einer der beiden Werte, steht anstelle der Differenz ein Strich.
+
+Tippe auf eine Zeile oder öffne sie mit der Eingabetaste. Dort findest du die Datenabdeckung und bei Extremwerten den Messzeitpunkt. Für ein Archivmittel siehst du auch auf dem Smartphone, welche Jahre eingeflossen sind. Ein offener Kreis kennzeichnet ein Mittel mit Messlücken.
+
+![Monatswerte des Niederschlags für zwei Jahre mit geöffneter Januarzeile](bilder/vergleichstabelle.png)
+
 ### Bis zum Stichtag
 
 Steht die Station am 19. Juni um 16:40 Uhr, vergleicht Wetterkiek den **1. Januar bis einschließlich 18. Juni** in allen beteiligten Jahren. Eine Messung genau um Mitternacht schließt den vorangegangenen Archivtag ab. Am 1. Januar vor Abschluss des ersten Tages liegt der Stichtag daher noch am 31. Dezember. Ein 29. Februar wird in Nichtschaltjahren auf den 28. Februar begrenzt.
