@@ -1,5 +1,9 @@
 # Versionshinweise
 
+## 1.4.1 · 15. Dezember 2026
+
+- Nach einer Auswahl per Touch wird das Menü beim Aktualisieren der Ansicht nicht erneut fokussiert. Das verhindert unter anderem das sofortige Wiederöffnen der Messgrößenauswahl im Jahresvergleich auf dem iPhone. Bei Tastaturbedienung bleibt der Fokus erhalten.
+
 ## 1.4.0 · 15. Dezember 2026
 
 - Das Böenband zeigt das Windmittel und die jeweils stärkste Böe. Die Auflösung folgt dem sichtbaren Zeitraum bis hin zu den einzelnen Archivwerten.

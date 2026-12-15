@@ -290,7 +290,13 @@ async function interactions(browser) {
   await graph.locator('svg').waitFor()
   assert.equal(await graph.evaluate((el) => graphs.get(el).points.length), 30)
   await open(page, 2)
+  await page.focus('#compare')
+  await page.keyboard.press('Tab')
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'year')
   await page.selectOption('#year', '2025')
+  await graph.locator('svg').waitFor()
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'year')
+  assert.equal(await page.inputValue('#year'), '2025')
   await page.selectOption('#statistic', 'max')
   await graph.locator('svg').waitFor()
   await graph.press('Home')
@@ -365,6 +371,19 @@ async function touchAndSensors(browser) {
     await page.tap('[data-chart=windSpeed]')
     await page.waitForSelector('[data-chart=windSpeed] .tip:visible')
     assert.match(await page.locator('[data-chart=windSpeed] .tip').innerText(), /Böen:.*km\/h/)
+  }
+  await page.tap('nav [data-view="2"]')
+  for (const [id, value] of [
+    ['which', 'rain'],
+    ['year', '2025'],
+    ['compare', '7'],
+    ['reference', '2024'],
+  ]) {
+    await page.tap('#' + id)
+    await page.selectOption('#' + id, value)
+    await page.waitForSelector('[data-chart=comparison] svg')
+    assert.equal(await page.inputValue('#' + id), value)
+    assert.equal(await page.locator('select:focus').count(), 0)
   }
   await page.tap('nav [data-view="3"]')
   await page.waitForSelector('[data-day="2026-06-19"].partial')

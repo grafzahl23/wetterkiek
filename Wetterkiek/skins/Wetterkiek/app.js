@@ -243,7 +243,11 @@ function drawSized(target) {
   target.dataset.drawnWidth = target.clientWidth
   draw(target, graphs.get(target))
 }
-const observer = new ResizeObserver((entries) => entries.forEach(({ target }) => drawSized(target)))
+// Das SVG ändert die Höhe des beobachteten Elements. Erst nach der
+// Größenmeldung zeichnen, damit WebKit nicht im selben Durchlauf erneut misst.
+const observer = new ResizeObserver((entries) => {
+  requestAnimationFrame(() => entries.forEach(({ target }) => drawSized(target)))
+})
 function observe(series, wind) {
   main.querySelectorAll('#result .graph').forEach((el) => {
     const data = el.dataset.chart === 'windSpeed' ? wind : series
@@ -625,11 +629,15 @@ async function render() {
     return
   }
   const focus = document.activeElement
-  const restore = focus.id
-    ? '#' + focus.id
-    : focus.dataset.period != null
-      ? `[data-period="${focus.dataset.period}"]`
-      : null
+  // Auf iOS öffnet ein erneutes focus() den gerade geschlossenen Auswahldialog.
+  const touchSelect = touchInput && focus.tagName === 'SELECT'
+  if (touchSelect) focus.blur()
+  const restore =
+    !touchSelect && focus.id
+      ? '#' + focus.id
+      : focus.dataset.period != null
+        ? `[data-period="${focus.dataset.period}"]`
+        : null
   const busy = setTimeout(() => {
     if (sequence === id && $('#result')) $('#result').innerHTML = `<p class="note">${T.load}</p>`
   }, 150)
@@ -717,6 +725,13 @@ $('#page').addEventListener('click', (e) => {
 })
 main.addEventListener('focusin', (e) => {
   if (e.target.dataset.day) chooseDay(e.target.dataset.day)
+})
+let touchInput = matchMedia('(pointer: coarse)').matches
+main.addEventListener('pointerdown', (e) => {
+  touchInput = e.pointerType === 'touch' || e.pointerType === 'pen'
+})
+main.addEventListener('keydown', () => {
+  touchInput = false
 })
 main.addEventListener('change', (e) => {
   if (e.target.tagName !== 'SELECT') return
