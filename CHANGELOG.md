@@ -1,5 +1,10 @@
 # Versionshinweise
 
+## 1.6.1 · 16. Dezember 2026
+
+- Die Zeitraumwahl im Verlauf hat im Hell- und Dunkelmodus eine klarere Umrandung, kontrastreichere Beschriftungen und eine kräftigere Markierung des ausgewählten Zeitraums.
+- Auswahlmenüs und Datumsfelder haben deutlichere Konturen. Der Tastaturfokus ist auch auf dem ausgewählten Zeitraum gut sichtbar.
+
 ## 1.6.0 · 16. Dezember 2026
 
 - Die automatische Aktualisierung hält die Scrollposition auch bei geöffneten Details und markierten Diagrammen. Die Regenkachel passt ihre kleine Kurve vor dem Neuzeichnen der Seite ein.

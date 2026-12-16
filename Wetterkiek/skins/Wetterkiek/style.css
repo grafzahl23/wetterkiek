@@ -36,7 +36,6 @@ button {
 }
 button:focus-visible,
 summary:focus-visible,
-select:focus-visible,
 a:focus-visible,
 [tabindex]:focus-visible {
   outline: 3px solid #ec9836;
@@ -78,6 +77,9 @@ footer,
 #page {
   --line: #dfe7ed;
   --soft: #eff4f7;
+  --control-line: #718393;
+  --period-track: #dde7ee;
+  --period-active: #00635f;
   --ink: #122c41;
   --muted: #566f82;
   --sea: #007875;
@@ -109,6 +111,9 @@ footer,
   #page {
     --line: #294052;
     --soft: #203647;
+    --control-line: #829caf;
+    --period-track: #243c50;
+    --period-active: var(--sea);
     --ink: #f1f7fc;
     --muted: #acc0d0;
     --sea: #64dfcf;
@@ -872,7 +877,7 @@ h2 {
 select,
 .download {
   padding: 9px 14px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-line);
   background: var(--card);
   border-radius: 10px;
   font-weight: 700;
@@ -880,11 +885,12 @@ select,
   font-size: 14px;
 }
 select {
+  color: var(--ink);
   padding-right: 30px;
   appearance: none;
   background-image:
-    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
-    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
   background-size: 5px 5px;
   background-position:
     calc(100% - 17px) 52%,
@@ -894,18 +900,37 @@ select {
 .period {
   display: flex;
   gap: 3px;
-  background: var(--soft);
+  background: var(--period-track);
+  border: 1px solid var(--control-line);
   border-radius: 10px;
-  padding: 4px;
+  padding: 3px;
 }
 .period button {
   font-weight: 700;
   padding: 6px 16px;
-  color: var(--muted);
+  color: var(--ink);
   font-size: 13px;
   border-radius: 7px;
 }
-.period button.active,
+.period button.active {
+  background: var(--period-active);
+  color: var(--card);
+  font-weight: 800;
+}
+.period button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+@media (hover: hover) {
+  .period button:not(.active):hover {
+    background: var(--card);
+    box-shadow: inset 0 0 0 1px var(--control-line);
+  }
+  select:hover,
+  input[type='date']:hover {
+    border-color: var(--ink);
+  }
+}
 .download {
   background: var(--sea);
   color: var(--card);
@@ -1022,9 +1047,6 @@ select {
   color: var(--muted);
   font-weight: 700;
   gap: 7px;
-}
-.compare-controls select {
-  color: var(--ink);
 }
 .compare-controls .vs {
   margin-left: auto;
@@ -2035,7 +2057,6 @@ footer span,
   font-weight: 700;
 }
 .coverage select {
-  color: var(--ink);
   min-width: 0;
 }
 .graph svg {
@@ -2151,8 +2172,8 @@ input[type='date'] {
   border-radius: 8px;
   font: inherit;
   background: var(--card);
-  border: 1px solid var(--line);
-  color: inherit;
+  border: 1px solid var(--control-line);
+  color: var(--ink);
 }
 .month .missing {
   background: repeating-linear-gradient(45deg, transparent 0 3px, var(--line) 3px 5px);
@@ -2214,8 +2235,10 @@ input[type='date'] {
 .graph:empty {
   min-height: 194px;
 }
+select:focus-visible,
 .range input:focus-visible {
-  outline: 3px solid #ec9836;
+  outline: 2px solid var(--sea);
+  outline-offset: 2px;
 }
 .report pre {
   overscroll-behavior-inline: contain;
