@@ -177,3 +177,22 @@ def test_almanac():
     assert phases[1]['light'] >= 95 and phases[3]['light'] < 5
     station.latitude_f = None
     assert weather.almanac(station,1781880000)['sunset'] is None
+
+
+def test_sky_details():
+    pytest.importorskip('ephem')
+    station = SimpleNamespace(latitude_f=53.28, longitude_f=9.16,
+                              altitude_vt=(20, 'meter', 'group_altitude'))
+    summer = weather.almanac(station, 1781880000)['details']
+    assert summer['twilight'][0] == ['04:02', '22:46']
+    assert summer['twilight'][1][1].endswith('(+1)')
+    assert summer['twilight'][2] == [None, None]
+    assert summer['moonSet'] < summer['moonRise'] < summer['moonTransit']
+    assert 4 < summer['age'] < 5
+    assert [p for p, _ in summer['phases']] == [2, 4, 6, 0]
+    assert summer['phases'][1][1].startswith('2026-06-30T01:56')
+    winter = weather.almanac(station, 1797422400)['details']
+    assert winter['moonSet'] is None
+    assert winter['twilight'][2][0] < winter['twilight'][1][0] < winter['twilight'][0][0]
+    station.latitude_f = 80
+    assert weather.almanac(station, 1781880000)['details']['twilight'] == [[None, None]] * 3

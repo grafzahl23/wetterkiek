@@ -88,7 +88,7 @@ async function openView() {
   view = last && /^[0-4]$/.test(get('v')) ? Number(get('v')) : 0
   const field = station.fields.includes(get('field')) ? get('field') : ''
   Object.assign(historyState, {
-    period: TODAY,
+    period: view === 0 ? TODAY : 0,
     field: '',
     start: station.end,
     end: station.end,

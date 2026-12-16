@@ -6,7 +6,7 @@
 
 Oben steht die **Zeit der letzten Archivmessung** in Stationszeit. Wird der Datenstand zu alt, wechselt die Markierung von Grün auf Orange und der Kopf nennt das Datum der letzten Messung. Ein Klick auf diesen Hinweis lädt die Seite neu. Wie schnell die Anzeige umschaltet, regelt die [Warnschwelle](konfiguration.md#berichtsintervall-und-warnschwelle).
 
-**Automatische Aktualisierung:** Solange die Seite sichtbar ist, prüft sie alle 60 Sekunden auf neue Messungen, bei Rückkehr aus einem anderen Tab sofort. Übersicht, laufende Verläufe und die geöffnete Stationsdiagnose übernehmen neue Werte ohne Neuladen. Bei unterbrochener Verbindung oder einem noch laufenden Upload bleibt der letzte gültige Stand sichtbar. Zoom und Markierungen bleiben innerhalb des verfügbaren Zeitraums erhalten. „Heute“ wechselt mit dem ersten Intervall des nächsten Archivtages zum neuen Tag.
+**Automatische Aktualisierung:** Solange die Seite sichtbar ist, prüft sie alle 60 Sekunden auf neue Messungen, bei Rückkehr aus einem anderen Tab sofort. Übersicht, laufende Verläufe und die geöffnete Stationsdiagnose übernehmen neue Werte ohne Neuladen. Bei unterbrochener Verbindung oder einem noch laufenden Upload bleibt der letzte gültige Stand sichtbar. Die Seite erhält die Scrollposition sowie Zoom und Markierungen innerhalb des verfügbaren Zeitraums. „Heute“ wechselt mit dem ersten Intervall des nächsten Archivtages zum neuen Tag. Ein WeeWX-Intervall, das genau um Mitternacht endet, schließt den vorigen Tag ab.
 
 Das Wetterbild zeigt Temperatur, Tagesmaximum, Tagesminimum und Taupunkt. **„Gefühlt“** ist eine Schätzung für den Schatten. WeeWX berechnet sie mit `apptempC` aus der Lufttemperatur, der relativen Feuchte und der Windgeschwindigkeit des letzten Archivintervalls. Direkte Sonnenstrahlung geht nicht ein. Fehlt ein Eingangswert, entfällt die Anzeige.
 
@@ -18,7 +18,16 @@ Bei Lücken in der heutigen Niederschlagsmessung erscheint rechts neben „Niede
 
 Die Abdeckung bezieht sich auf die Zeit von Mitternacht bis zur letzten Archivmessung in Stationszeit. Gemessene 0 mm zählen als gültig. Fehlende Regenwerte werden nicht ergänzt; die angezeigte Tagessumme kann daher zu niedrig sein. Die 99-%-Schwelle gilt nur für die Regenkachel.
 
-Der Almanach zeigt Sonnenaufgang, Sonnenuntergang, Tageslänge, Mondphase und beleuchteten Anteil. Die Position auf dem Sonnenbogen bezieht sich auf die letzte Messung.
+### Almanach
+
+Der Almanach zeigt Sonnenaufgang, Sonnenuntergang, Tageslänge, Mondphase und beleuchteten Anteil. Tippe auf die Leiste, um die [Details für den Stationsort](bilder/almanach.png) zu öffnen. Ein weiterer Tipp schließt sie. Mit der Tastatur funktionieren Enter und Leertaste.
+
+- **Morgen- und Abendröte:** Die Zeitfenster entsprechen der bürgerlichen Dämmerung vor Sonnenaufgang und nach Sonnenuntergang. Ob sich der Himmel rot färbt, hängt vom Wetter ab.
+- **Dämmerung:** Die Tabelle nennt den Beginn am Morgen und das Ende am Abend. Der Sonnenmittelpunkt steht dabei 6° (bürgerlich), 12° (nautisch) oder 18° (astronomisch) unter dem Horizont. `(+1)` bezeichnet den Folgetag, `(−1)` den Vortag.
+- **Sonne und Mond:** Höhe über dem Horizont und Himmelsrichtung gelten für den letzten Messzeitpunkt. Negative Höhen liegen unter dem Horizont. Die Richtung zählt von Norden über Osten. Die Zeiten der Höchststände bezeichnen den Meridiandurchgang.
+- **Mond:** Aufgang und Untergang beziehen sich auf den jeweiligen Kalendertag. Der Mond kann morgens untergehen und erst abends wieder aufgehen. Das Mondalter zählt ab dem letzten Neumond. Die nächsten vier Hauptphasen stehen in zeitlicher Reihenfolge mit Datum und Uhrzeit.
+
+Alle Angaben werden lokal für die Station berechnet. Ein Strich kennzeichnet ausbleibende Ereignisse, etwa wenn die Sonne im Sommer nachts keine 18° unter den Horizont sinkt.
 
 ### Stationsdiagnose
 
@@ -30,7 +39,7 @@ Unter den vier Diagrammen liegt die eingeklappte Diagnose. Beim Öffnen lädt We
 
 Auf der Seite [„Verlauf“](bilder/verlauf.png) stehen die Diagramme auch auf breiten Bildschirmen untereinander. Wähle im Menü „Alle Diagramme“ eine einzelne Messgröße, um dich auf ihren Verlauf zu konzentrieren.
 
-1. Wähle „Heute“, 24 Stunden, 7 Tage, 30 Tage, ein Jahr oder unter „Freie Wahl“ zwei Kalendertage. „Heute“ beginnt um Mitternacht, auch an Tagen mit Zeitumstellung. Ein WeeWX-Intervall, das genau um Mitternacht endet, schließt den vorigen Tag ab. Die 24 Stunden reichen rückwärts ab der letzten Messung. 7 und 30 Tage schließen den laufenden Archivtag ein. „1 Jahr“ beginnt am ersten Tag des ältesten der zwölf gezeigten Monate.
+1. Von der Übersicht öffnet sich der Verlauf mit den letzten **24 Stunden** ab der jüngsten Messung rückwärts. Alternativ stehen 7 Tage, 30 Tage, ein Jahr oder unter „Freie Wahl“ zwei Kalendertage zur Verfügung. 7 und 30 Tage schließen den laufenden Archivtag ein. „1 Jahr“ beginnt am ersten Tag des ältesten der zwölf gezeigten Monate. „Heute“ findest du auf der Übersicht.
 2. Klicke oder tippe auf einen Punkt. Der Wert bleibt stehen. Mit ‹ und › wechselst du auch bei dicht beieinanderliegenden Punkten jeweils ein Intervall weiter. Mit × löst du die Markierung.
 3. Ziehe waagerecht über einen Bereich, um ihn in den zugehörigen Diagrammen zu vergrößern. Beispiel: Aus sieben Tagen drei auswählen und anschließend eine einzelne Regenstunde vergrößern. „Zoom zurücksetzen“ stellt die Ausgangsauswahl wieder her.
 

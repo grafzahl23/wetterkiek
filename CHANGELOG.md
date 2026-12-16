@@ -1,5 +1,11 @@
 # Versionshinweise
 
+## 1.6.0 · 16. Dezember 2026
+
+- Die automatische Aktualisierung hält die Scrollposition auch bei geöffneten Details und markierten Diagrammen. Die Regenkachel passt ihre kleine Kurve vor dem Neuzeichnen der Seite ein.
+- „Heute“ steht auf der Übersicht. Der Verlauf öffnet von dort mit den letzten 24 Stunden. Freie Zeiträume, Links und Tagesansichten aus dem Kalender bleiben verfügbar.
+- Ein Klick auf den Almanach öffnet die Zeiten für Morgen- und Abendröte, drei Dämmerungsstufen sowie Höhe und Richtung von Sonne und Mond. Dazu kommen Sonnenhöchststand, Mondaufgang, Mondhöchststand, Monduntergang, Mondalter und die nächsten vier Mondphasen.
+
 ## 1.5.1 · 15. Dezember 2026
 
 - Auf dem iPhone reichen Hintergrund und Kopfzeile im Hell- und Dunkelmodus bis an die Bildschirmränder. Inhalte und Navigation halten im Hoch- und Querformat Abstand zu Kamera und Home-Indikator. In der Webapp bleibt die kompakte Kopfzeile im Hochformat oben sichtbar.

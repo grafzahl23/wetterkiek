@@ -67,7 +67,9 @@ Die Diagnose erscheint unter den vier Diagrammen, wenn in den letzten 24 Archivs
 
 ## Wetterbild und Almanach
 
-Der Almanach verwendet Stationszeit, Koordinaten und Höhe aus WeeWX. Das Wetterbild zeigt lokal je nach Messlage Niederschlag, Wind, Frost, Dämmerung, Tag oder Nacht. Für Sonne oder Bewölkung vergleicht der Skin drei Strahlungsmessungen mit `maxSolarRad`. Die Beschriftung kennzeichnet diese Schätzung.
+Der [Almanach](bedienung.md#almanach) verwendet Stationszeit, Koordinaten und Höhe aus WeeWX. Die Detailansicht nutzt die erweiterten Berechnungen des WeeWX-Almanachs mit PyEphem (`ephem`). Fehlen diese auf der Station, bleiben die verfügbaren Grunddaten sichtbar.
+
+Das Wetterbild zeigt lokal je nach Messlage Niederschlag, Wind, Frost, Dämmerung, Tag oder Nacht. Für Sonne oder Bewölkung vergleicht der Skin drei Strahlungsmessungen mit `maxSolarRad`. Die Beschriftung kennzeichnet diese Schätzung.
 
 **Optional:** `conditions_provider = open-meteo` lässt WeeWX die Koordinaten der Station an [Open-Meteo](https://open-meteo.com/en/docs) senden und `current=weather_code` mit Modellzeit abrufen. Der Browser sendet keine Modellanfragen. Das Motiv erhält den Zusatz „Region“, eine Quellenangabe und die Uhrzeit. Sämtliche Mess- und Vergleichswerte bleiben Stationswerte.
 

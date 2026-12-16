@@ -35,6 +35,7 @@ button {
   padding: 0;
 }
 button:focus-visible,
+summary:focus-visible,
 select:focus-visible,
 a:focus-visible,
 [tabindex]:focus-visible {
@@ -525,14 +526,133 @@ footer a:hover {
   background: linear-gradient(90deg, #0c253f99, transparent 58%);
 }
 .almanac.panel {
+  padding: 0;
+}
+.almanac summary {
+  position: relative;
+  cursor: pointer;
+  list-style: none;
+  border-radius: 17px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 18px;
-  padding: 17px 24px;
+  padding: 17px 52px 17px 24px;
 }
-.almanac h2 {
+.almanac summary::-webkit-details-marker {
+  display: none;
+}
+.almanac summary::after {
+  content: '';
+  position: absolute;
+  right: 19px;
+  top: calc(50% - 6px);
+  width: 8px;
+  height: 8px;
+  border: solid var(--sea);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.almanac[open] summary::after {
+  transform: translateY(4px) rotate(225deg);
+}
+.astro-title {
   font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.55px;
+}
+.sky-details {
+  border-top: 1px solid var(--line);
+  padding: 16px clamp(12px, 3cqw, 24px) 20px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.sky-date,
+.sky-details p {
+  font-size: 12px;
+}
+.sky-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 5%;
+  margin-top: 12px;
+}
+.sky-details h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 17px;
+}
+.sky-details h3 .icon {
+  color: var(--amber);
+}
+.sky-details section + section .icon {
+  color: var(--blue);
+}
+.sky-details h4 {
+  color: var(--sea);
+  margin: 16px 0 0;
+}
+.sky-details dl {
+  margin: 6px 0 0;
+}
+.sky-details dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 6px;
+}
+.sky-details dl div + div,
+.sky-details tbody tr {
+  border-top: 1px solid var(--line);
+}
+.sky-details dd,
+.sky-details td {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 750;
+  text-align: right;
+}
+.sky-details p,
+.sky-details table {
+  margin-top: 12px;
+}
+.sky-details table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.sky-details th,
+.sky-details td {
+  padding: 6px 0 6px 6px;
+  text-align: right;
+}
+.sky-details th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.sky-details thead {
+  color: var(--sea);
+}
+.sky-details dt i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  vertical-align: -1px;
+  border-radius: 50%;
+  border: 1px solid var(--muted);
+  background: #293d5d;
+}
+.sky-details .phase-2 {
+  background: linear-gradient(90deg, #293d5d 50%, #fff6c4 50%);
+}
+.sky-details .phase-4 {
+  background: #fff6c4;
+}
+.sky-details .phase-6 {
+  background: linear-gradient(90deg, #fff6c4 50%, #293d5d 50%);
 }
 .astro {
   display: flex;
@@ -1447,12 +1567,16 @@ footer {
   .compare-controls .vs {
     margin-left: 0;
   }
-  .almanac.panel {
-    padding-inline: 16px;
+  .almanac summary {
+    padding-inline: 16px 42px;
     gap: 12px;
   }
-  .almanac h2 {
-    display: none;
+  .astro-title {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .sky-details {
+    font-size: 13px;
   }
   .lunar {
     padding-left: 1.5%;
@@ -1526,11 +1650,17 @@ footer {
     max-width: 43%;
     text-align: center;
   }
-  .almanac.panel {
+  .almanac summary {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 13px 10px;
-    padding: 14px;
+    padding: 14px 28px 14px 14px;
+  }
+  .almanac summary::after {
+    right: 12px;
+  }
+  .sky-columns {
+    grid-template-columns: minmax(0, 1fr);
   }
   .daylight {
     width: 100%;
@@ -1797,9 +1927,12 @@ footer {
   .stats strong {
     font-size: 14px;
   }
-  .almanac.panel {
-    padding: 10px;
+  .almanac summary {
+    padding: 10px 24px 10px 10px;
     gap: 12px 4px;
+  }
+  .sky-details {
+    font-size: 12px;
   }
   .astro {
     font-size: 10px;

@@ -26,6 +26,40 @@ def coordinates(station):
         return [lat, lon]
 
 
+def sky_details(alm, ts):
+    """Ortszeiten am Kalendertag der Messung; ein Ereignis kann ganz ausbleiben."""
+    date = iso(ts)[:10]
+
+    def clock(event, twilight=False):
+        stamp = event.raw
+        if stamp is not None:
+            local_time = iso(stamp)
+            if local_time[:10] == date:
+                return local_time[11:16]
+            if twilight and abs(stamp - noon.raw) < 13 * 3600:
+                return local_time[11:16] + (' (+1)' if stamp > ts else ' (−1)')
+
+    def position(body):
+        return dict(alt=round(body.alt, 1), az=round(body.az, 1) % 360)
+
+    noon = alm.sun.transit
+    twilight = []
+    for angle in (-6, -12, -18):
+        # Geometrische Höhe des Sonnenmittelpunkts ohne atmosphärische Refraktion.
+        # Vom Sonnenmittag ausgehen: Im Sommer kann der Abend erst nach Mitternacht enden.
+        sun = alm(almanac_time=noon.raw, horizon=angle, pressure=0).sun(use_center=True)
+        twilight.append([clock(sun.previous_rising, True), clock(sun.next_setting, True)])
+    moon = alm.moon
+    phases = ('new_moon', 'first_quarter_moon', 'full_moon', 'last_quarter_moon')
+    upcoming = sorted((getattr(alm, 'next_' + name).raw, i * 2)
+                      for i, name in enumerate(phases))
+    return dict(twilight=twilight, noon=clock(noon), sun=position(alm.sun),
+                moonRise=clock(moon.rise), moonTransit=clock(moon.transit),
+                moonSet=clock(moon.set), moon=position(moon),
+                age=round((ts - alm.previous_new_moon.raw) / 86400, 1),
+                phases=[[phase, iso(stamp)] for stamp, phase in upcoming])
+
+
 def almanac(station, ts):
     result = dict(rise=None, sunset=None, phase=None, light=None)
     coords = coordinates(station)
@@ -38,6 +72,8 @@ def almanac(station, ts):
                 stamp = getattr(alm, name).raw
                 if stamp and iso(stamp)[:10] == iso(ts)[:10]:
                     result['rise' if name == 'sunrise' else name] = int(stamp)
+            if alm.hasExtras:
+                result['details'] = sky_details(alm, ts)
         except (ValueError, TypeError, ArithmeticError, AttributeError):
             log.warning('Almanach unvollständig', exc_info=True)
     return result

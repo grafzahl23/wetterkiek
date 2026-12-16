@@ -7,6 +7,7 @@ async function refreshWeather() {
   if (updating || document.hidden) return
   const id = sequence
   updating = true
+  let restoreScroll
   try {
     const response = await fetch(location.pathname + location.search, {
       cache: 'no-cache',
@@ -49,7 +50,7 @@ async function refreshWeather() {
         comparison = await comparisonSeries(index, years, next)
       }
     }
-    if (view === 0 || (live && h.period === TODAY)) {
+    if (view === 0) {
       next.rows = await loadDay(next.today)
       if (next.rows.at(-1)?.t !== latest.t) return
     }
@@ -63,6 +64,8 @@ async function refreshWeather() {
     )
       return
 
+    // Erst nach allen Abrufen messen: Während des Ladens darf man weiterscrollen.
+    if (scrollY > 0) restoreScroll = holdScroll()
     const initial = !last
     for (const key of [
       'start',
@@ -108,6 +111,18 @@ async function refreshWeather() {
     updateStamp()
   } finally {
     updating = false
+    restoreScroll?.()
+  }
+}
+
+function holdScroll() {
+  // WebKit begrenzt die Scrollposition schon beim ersten Messen der noch leeren
+  // Diagramme. Auch den Platz für offene Messwerte und Detailzeilen reservieren.
+  const top = scrollY
+  main.style.minHeight = `${main.offsetHeight}px`
+  return () => {
+    main.style.removeProperty('min-height')
+    if (Math.abs(scrollY - top) >= 1) window.scrollTo({ top, behavior: 'instant' })
   }
 }
 

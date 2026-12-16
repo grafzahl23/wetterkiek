@@ -74,9 +74,70 @@ const metrics = station.fields.map((key) => [key, station.names[key]])
 const yearOptions = (years) => years.map((y) => [y, y])
 const locationTitle = (title) => [title, station.location].filter(Boolean).join(' · ')
 
+function skyDetails(s) {
+  const d = s.details
+  if (!d) return `<p class="note">${T.astroUnavailable}</p>`
+  const clock = (v) => (v ? `${v} ${T.clock}`.trim() : '–')
+  const span = (a, b) => (a && b ? clock(`${a}–${b}`) : '–')
+  const position = ({ alt, az }) => `${axisNumber(alt)}° · ${compass(az)} (${axisNumber(az)}°)`
+  const row = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`
+  const [dawn, dusk] = d.twilight[0]
+  const age = new Intl.NumberFormat(lang, { style: 'unit', unit: 'day', unitDisplay: 'long' }).format(d.age)
+  const missing = [
+    ...d.twilight.flat(),
+    d.noon,
+    s.riseTime,
+    s.sunsetTime,
+    d.moonRise,
+    d.moonTransit,
+    d.moonSet,
+  ].some((value) => !value)
+  return `<div class="sky-date">${dateLabel(last.time)} · ${last.time.slice(11, 16)} ${esc(station.zone)}</div>
+    <div class="sky-columns">
+      <section>
+        <h3>${icon('sun')}${T.solar}</h3>
+        <dl>
+          ${row(T.dawnGlow, span(dawn, s.riseTime))}
+          ${row(T.duskGlow, span(s.sunsetTime, dusk))}
+          ${row(T.noon, clock(d.noon))}
+          ${row(T.position, position(d.sun))}
+        </dl>
+        <p>${T.glowNote}</p>
+        <table>
+          <thead><tr><th scope="col">${T.twilight}</th><th scope="col">${T.dawnStart}</th><th scope="col">${T.duskEnd}</th></tr></thead>
+          <tbody>${d.twilight
+            .map(
+              ([start, end], i) =>
+                `<tr><th scope="row">${T.twilightNames[i]} (−${6 * (i + 1)}°)</th><td>${start || '–'}</td><td>${end || '–'}</td></tr>`,
+            )
+            .join('')}</tbody>
+        </table>
+      </section>
+      <section>
+        <h3>${icon('moon')}${T.lunar}</h3>
+        <dl>
+          ${row(T.moonRise, clock(d.moonRise))}
+          ${row(T.moonTransit, clock(d.moonTransit))}
+          ${row(T.moonSet, clock(d.moonSet))}
+          ${row(T.position, position(d.moon))}
+          ${row(T.moonAge, age)}
+        </dl>
+        <h4>${T.nextPhases}</h4>
+        <dl>${d.phases
+          .map(([phase, stamp]) =>
+            row(
+              `<i class="phase-${phase}"></i>${T.phases[phase]}`,
+              `${dateLabel(stamp)} · ${stamp.slice(11, 16)}`,
+            ),
+          )
+          .join('')}</dl>
+      </section>
+    </div>${missing ? `<p>${T.noEvent}</p>` : ''}`
+}
+
 function almanac() {
   const s = station.astro
-  const duration = s.rise && s.sunset ? Math.round((s.sunset - s.rise) / 60) : null
+  const duration = s.rise && s.sunset > s.rise ? Math.round((s.sunset - s.rise) / 60) : null
   const pos = duration ? (last.t - s.rise) / (s.sunset - s.rise) : -1
   const solarIcon = (down) => `<svg class="horizon" viewBox="0 0 32 32" aria-hidden="true">
     <path d="M7 22a9 9 0 0 1 18 0" fill="#ffbf52" opacity=".8"/>
@@ -91,8 +152,8 @@ function almanac() {
     <path transform="rotate(${s.phase > 4 ? 180 : 0} 20 20)" d="M20 2a18 18 0 0 1 0 36A${18 * Math.abs(1 - (2 * s.light) / 100)} 18 0 0 ${s.light > 50 ? 1 : 0} 20 2" fill="#ffdf92"/>
   </svg>`
   const clock = (t) => (t ? t + ' ' + T.clock : '–')
-  return `<section class="almanac panel" aria-label="${T.astro}">
-    <h2>${T.astro}</h2>
+  return `<details class="almanac panel"><summary>
+    <span class="astro-title">${T.astro}</span>
     <div class="astro">${solarIcon(false)}<div>${T.rise}<strong>${clock(s.riseTime)}</strong></div></div>
     <div class="daylight">${
       duration
@@ -105,7 +166,7 @@ function almanac() {
     }<span>${T.duration} · ${duration ? `${Math.floor(duration / 60)} h ${duration % 60} min` : '–'}</span></div>
     <div class="astro">${solarIcon(true)}<div>${T.sunset}<strong>${clock(s.sunsetTime)}</strong></div></div>
     <div class="astro lunar">${moon}<div>${T.moon}${s.light == null ? '' : ` · ${s.light} % ${T.lit}`}<strong>${T.phases[s.phase] || '–'}</strong></div></div>
-  </section>`
+  </summary><div class="sky-details">${skyDetails(s)}</div></details>`
 }
 function spark(field) {
   if (!d3) return ''
@@ -240,17 +301,18 @@ const compareState = {
 const calendarState = { year: compareState.year, field: 'outTemp', day: station.end }
 let reportKey = station.end?.slice(0, 7)
 const graphs = new WeakMap()
-const sparkObserver = new ResizeObserver((entries) => {
-  for (const { target } of entries) {
-    const spark = target.querySelector('.spark')
-    if (!spark) continue
-    const space = target.clientWidth - target.querySelector('.sub').offsetWidth
-    if (target.dataset.field === 'rain') {
-      spark.classList.toggle('stacked', space < target.clientWidth * 0.29 + 36)
-      continue
-    }
-    spark.style.visibility = space < spark.getBoundingClientRect().width + 34 ? 'hidden' : 'visible'
+function fitSpark(target) {
+  const spark = target.querySelector('.spark')
+  if (!spark || !target.isConnected) return
+  const space = target.clientWidth - target.querySelector('.sub').offsetWidth
+  if (target.dataset.field === 'rain') {
+    spark.classList.toggle('stacked', space < target.clientWidth * 0.29 + 36)
+    return
   }
+  spark.style.visibility = space < spark.getBoundingClientRect().width + 34 ? 'hidden' : 'visible'
+}
+const sparkObserver = new ResizeObserver((entries) => {
+  requestAnimationFrame(() => entries.forEach(({ target }) => fitSpark(target)))
 })
 function drawSized(target) {
   if (!target.isConnected || target.clientWidth === Number(target.dataset.drawnWidth)) return
@@ -373,10 +435,10 @@ function historyControls() {
     </div>`
   const h = historyState
   return `<div class="row section-row">${select('metric', [['', T.group], ...metrics], h.field, T.field)}
-    <div class="period">${[TODAY, 0, 1, 2, 3, 4]
+    <div class="period">${T.periods
       .map(
-        (i) =>
-          `<button data-period="${i}" aria-pressed="${i === h.period}" class="${i === h.period ? 'active' : ''}">${i === TODAY ? T.todayPeriod : T.periods[i]}</button>`,
+        (label, i) =>
+          `<button data-period="${i}" aria-pressed="${i === h.period}" class="${i === h.period ? 'active' : ''}">${label}</button>`,
       )
       .join('')}</div></div>
     ${
@@ -390,13 +452,21 @@ function historyControls() {
 }
 function updateDashboard() {
   const expanded = $('#rain-details')?.hidden === false
+  const almanacOpen = $('.almanac')?.open
+  const focused = document.activeElement.matches('.almanac summary')
   sparkObserver.disconnect()
   $('.overview').innerHTML = dashboard()
+  if (almanacOpen) $('.almanac').open = true
+  if (focused) $('.almanac summary').focus({ preventScroll: true })
   if (expanded && $('#rain-details')) {
     $('#rain-details').hidden = false
     $('.rain-info').setAttribute('aria-expanded', 'true')
   }
-  main.querySelectorAll('.card').forEach((el) => sparkObserver.observe(el))
+  // Die Regenkurve kann eine weitere Zeile brauchen. Vor Freigabe der Seitenhöhe einpassen.
+  main.querySelectorAll('.card').forEach((el) => {
+    fitSpark(el)
+    sparkObserver.observe(el)
+  })
 }
 async function showHistory(id) {
   const h = historyState
@@ -410,12 +480,12 @@ async function showHistory(id) {
     'beforeend',
     `<div class="history-area">${historyControls()}<div id="result" aria-live="polite"></div></div>`,
   )
-  const today = view === 0 || h.period === TODAY
+  const today = view === 0
   const [rows] = await Promise.all([today ? loadDay(station.today) : null, loadGraphics()])
   if (id !== sequence) return
   if (today) {
     station.rows = rows
-    if (!view) updateDashboard()
+    updateDashboard()
   }
   const series = await historyData(h.period, h.start, h.end, h.zoom, h.fixed)
   if (id !== sequence) return
@@ -821,8 +891,12 @@ $('#page').addEventListener('click', (e) => {
   }
   const field = 'rainHistory' in d ? 'rain' : d.field
   if (d.view != null || field) {
+    const fromOverview = view === 0
     view = field ? 1 : Number(d.view)
-    if (view === 1) h.field = field || ''
+    if (view === 1) {
+      if (fromOverview || h.period === TODAY) Object.assign(h, { period: 0, fixed: null, zoom: null })
+      h.field = field || ''
+    }
     if (view === 0) {
       h.period = TODAY
       h.fixed = null
