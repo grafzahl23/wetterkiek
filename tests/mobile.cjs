@@ -60,11 +60,21 @@ async function mobile(engine) {
     await refresh()
     await page.tap('nav [data-view="1"]')
     await page.waitForSelector('.history-charts .graph svg')
-    assert.equal(await page.locator('.period .active').getAttribute('data-period'), '0')
+    assert.equal(await page.locator('.period .active').innerText(), 'Heute')
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320)
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight - innerHeight - 80))
+    await refresh()
+    const times = await page
+      .locator('[data-chart=outTemp]')
+      .evaluate((el) => graphs.get(el).points.map((p) => p.t))
+    assert.equal(times.length, 50 + updates.length)
+    assert.equal(times.at(-1), row.t)
+    await page.tap('[data-period="0"]')
+    await page.waitForSelector('.history-charts .graph svg')
     await page.evaluate(() => scrollTo(0, document.body.scrollHeight - innerHeight - 80))
     await refresh()
     assert.deepEqual(errors, [])
-    console.log(engine.name(), 'Scrollposition, Almanach und 24-Stunden-Verlauf geprüft')
+    console.log(engine.name(), 'Scrollposition, Almanach, Heute und 24-Stunden-Verlauf geprüft')
   } finally {
     await browser.close()
   }

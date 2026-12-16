@@ -51,7 +51,7 @@ Nach Änderungen an Skin oder Generator den Installations- und Berichtsaufruf wi
 
 ```sh
 python package.py
-WETTERKIEK_PACKAGE=Wetterkiek-1.6.1.zip python -m pytest -q tests
+WETTERKIEK_PACKAGE=Wetterkiek-1.6.2.zip python -m pytest -q tests
 python tests/verify.py
 node tests/statistics.cjs
 ```
@@ -77,7 +77,7 @@ NODE_PATH=.tools/node_modules node tests/mobile.cjs
 
 Mit `VISUAL=.tools/bilder` vor dem Node-Aufruf werden zusätzlich Screenshots gespeichert. Der Browserlauf prüft unter anderem die Breiten 320 bis 1360 Pixel, Hell- und Dunkelmodus, Berührung und Tastatur, Links, Diagnose, Stichtag, TXT-Download und eine zeitweise unvollständige Übertragung.
 
-`mobile.cjs` prüft die Scrollposition bei neuen Messungen im iPhone-Profil mit WebKit und Chromium, auch mit markierten Messpunkten, geöffnetem Almanach und im 24-Stunden-Verlauf.
+`mobile.cjs` prüft die Scrollposition bei neuen Messungen im iPhone-Profil mit WebKit und Chromium, auch mit markierten Messpunkten, geöffnetem Almanach und im Verlauf für „Heute“ und „24 Std.“.
 
 ## Veröffentlichung
 

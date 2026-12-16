@@ -1915,6 +1915,10 @@ footer {
   }
 }
 @container (max-width:380px) {
+  .period {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
   .rain-heading .cap {
     gap: 4px;
   }

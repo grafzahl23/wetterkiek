@@ -435,10 +435,10 @@ function historyControls() {
     </div>`
   const h = historyState
   return `<div class="row section-row">${select('metric', [['', T.group], ...metrics], h.field, T.field)}
-    <div class="period">${T.periods
+    <div class="period">${[TODAY, 0, 1, 2, 3, 4]
       .map(
-        (label, i) =>
-          `<button data-period="${i}" aria-pressed="${i === h.period}" class="${i === h.period ? 'active' : ''}">${label}</button>`,
+        (i) =>
+          `<button data-period="${i}" aria-pressed="${i === h.period}" class="${i === h.period ? 'active' : ''}">${i === TODAY ? T.todayPeriod : T.periods[i]}</button>`,
       )
       .join('')}</div></div>
     ${
@@ -480,12 +480,12 @@ async function showHistory(id) {
     'beforeend',
     `<div class="history-area">${historyControls()}<div id="result" aria-live="polite"></div></div>`,
   )
-  const today = view === 0
+  const today = view === 0 || h.period === TODAY
   const [rows] = await Promise.all([today ? loadDay(station.today) : null, loadGraphics()])
   if (id !== sequence) return
   if (today) {
     station.rows = rows
-    updateDashboard()
+    if (!view) updateDashboard()
   }
   const series = await historyData(h.period, h.start, h.end, h.zoom, h.fixed)
   if (id !== sequence) return
@@ -893,11 +893,8 @@ $('#page').addEventListener('click', (e) => {
   if (d.view != null || field) {
     const fromOverview = view === 0
     view = field ? 1 : Number(d.view)
-    if (view === 1) {
-      if (fromOverview || h.period === TODAY) Object.assign(h, { period: 0, fixed: null, zoom: null })
-      h.field = field || ''
-    }
-    if (view === 0) {
+    if (view === 1) h.field = field || ''
+    if (view === 0 || (view === 1 && fromOverview)) {
       h.period = TODAY
       h.fixed = null
       h.zoom = null

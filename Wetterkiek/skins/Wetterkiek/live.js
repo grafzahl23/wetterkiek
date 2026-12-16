@@ -50,7 +50,7 @@ async function refreshWeather() {
         comparison = await comparisonSeries(index, years, next)
       }
     }
-    if (view === 0) {
+    if (view === 0 || (live && h.period === TODAY)) {
       next.rows = await loadDay(next.today)
       if (next.rows.at(-1)?.t !== latest.t) return
     }

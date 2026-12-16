@@ -1,5 +1,10 @@
 # Versionshinweise
 
+## 1.6.2 · 16. Dezember 2026
+
+- „Heute“ ist im Verlauf wieder die erste Auswahl. Von der Übersicht und über einen Direktlink ohne Datumsangaben öffnet sich der aktuelle Tag ab 00:00 Uhr Stationszeit. „24 Std.“ zeigt weiterhin die letzten 24 Stunden.
+- Auf schmalen Displays bis 380 Pixel verteilen sich die sechs Zeiträume auf zwei Reihen mit je drei Schaltflächen.
+
 ## 1.6.1 · 16. Dezember 2026
 
 - Die Zeitraumwahl im Verlauf hat im Hell- und Dunkelmodus eine klarere Umrandung, kontrastreichere Beschriftungen und eine kräftigere Markierung des ausgewählten Zeitraums.

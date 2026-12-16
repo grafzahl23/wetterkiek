@@ -39,7 +39,7 @@ Unter den vier Diagrammen liegt die eingeklappte Diagnose. Beim Öffnen lädt We
 
 Auf der Seite [„Verlauf“](bilder/verlauf.png) stehen die Diagramme auch auf breiten Bildschirmen untereinander. Wähle im Menü „Alle Diagramme“ eine einzelne Messgröße, um dich auf ihren Verlauf zu konzentrieren.
 
-1. Von der Übersicht öffnet sich der Verlauf mit den letzten **24 Stunden** ab der jüngsten Messung rückwärts. Alternativ stehen 7 Tage, 30 Tage, ein Jahr oder unter „Freie Wahl“ zwei Kalendertage zur Verfügung. 7 und 30 Tage schließen den laufenden Archivtag ein. „1 Jahr“ beginnt am ersten Tag des ältesten der zwölf gezeigten Monate. „Heute“ findest du auf der Übersicht.
+1. Von der Übersicht öffnet sich der Verlauf mit **„Heute“**: von 00:00 Uhr in Stationszeit bis zur jüngsten Messung. **„24 Std.“** reicht von der jüngsten Messung 24 Stunden zurück. 7 und 30 Tage schließen den laufenden Archivtag ein. „1 Jahr“ beginnt am ersten Tag des ältesten der zwölf gezeigten Monate. Unter „Freie Wahl“ bestimmst du Start- und Enddatum selbst.
 2. Klicke oder tippe auf einen Punkt. Der Wert bleibt stehen. Mit ‹ und › wechselst du auch bei dicht beieinanderliegenden Punkten jeweils ein Intervall weiter. Mit × löst du die Markierung.
 3. Ziehe waagerecht über einen Bereich, um ihn in den zugehörigen Diagrammen zu vergrößern. Beispiel: Aus sieben Tagen drei auswählen und anschließend eine einzelne Regenstunde vergrößern. „Zoom zurücksetzen“ stellt die Ausgangsauswahl wieder her.
 
