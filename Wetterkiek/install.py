@@ -7,7 +7,7 @@ def loader():
     if int(weewx.__version__.split('.')[0]) < 5:
         raise weewx.UnsupportedFeature("Wetterkiek benötigt WeeWX 5")
     return ExtensionInstaller(
-        name='Wetterkiek', version='1.6.2', description='Wetterkiek – Wetter und Klima für WeeWX',
+        name='Wetterkiek', version='1.6.3', description='Wetterkiek – Wetter und Klima für WeeWX',
         author='grafzahl23', author_email='',
         config={'StdReport': {'WetterkiekReport': {
             'skin': 'Wetterkiek', 'enable': 'true', 'HTML_ROOT': 'wetterkiek',
@@ -18,6 +18,9 @@ def loader():
             ('skins/Wetterkiek', ['skins/Wetterkiek/' + f for f in (
                 'skin.conf', 'index.html.tmpl', 'manrope.woff2', 'OFL.txt', 'landscape.js',
                 'app.js', 'data.js', 'charts.js', 'links.js', 'live.js', 'icons.js', 'style.css')]),
+            ('skins/Wetterkiek/icons', ['skins/Wetterkiek/icons/' + f for f in (
+                'favicon.svg', 'favicon.ico', 'apple-touch-icon.png',
+                'icon-192.png', 'icon-512.png', 'maskable-512.png')]),
             ('skins/Wetterkiek/lang', ['skins/Wetterkiek/lang/de.conf', 'skins/Wetterkiek/lang/en.conf']),
             ('skins/Wetterkiek/NOAA', ['skins/Wetterkiek/NOAA/NOAA-%Y-%m.txt.tmpl',
                                    'skins/Wetterkiek/NOAA/NOAA-%Y.txt.tmpl']),

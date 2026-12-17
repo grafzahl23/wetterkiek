@@ -9,7 +9,7 @@ import pytest
 import weewx.defaults
 
 sys.path.insert(0, str(Path('Wetterkiek/bin').resolve()))
-from user.wetterkiek import Publication, diagnostic, encode, rain_coverage
+from user.wetterkiek import Publication, app_names, diagnostic, encode, rain_coverage
 from user.wetterkiek_data import Model
 from user import wetterkiek_weather as weather
 from station import START, records
@@ -65,6 +65,16 @@ def test_publish(tmp_path):
     assert (two.root/two.index['years']['2024']['url']).exists()
     rebuilt.collect(set(), time.time()+8*86400)
     assert not (two.root/two.index['years']['2024']['url']).exists()
+
+
+def test_app_names():
+    assert app_names('Wetterstation Seefeld', 'Seefeld, Deutschland', '') == (
+        'Wetterstation Seefeld', 'WS Seefeld')
+    assert app_names('Weather station', 'London, UK', '') == ('Weather station London', 'WS London')
+    assert app_names('WS Bremen', '', '') == ('WS Bremen', 'WS Bremen')
+    assert app_names('Gartenstation', '', '') == ('Gartenstation', 'WS Gartenstation')
+    assert app_names('Wetterstation', '', '') == ('Wetterstation', 'Wetterstation')
+    assert app_names('Wetterstation Süd', '', ' Mein Garten ') == ('Wetterstation Süd', 'Mein Garten')
 
 
 def test_apparent_temperature():

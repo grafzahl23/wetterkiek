@@ -21,6 +21,8 @@
         [[[Extras]]]
             station_name = Wetterstation
             station_location =
+            app_short_name =
+            app_home_minutes = 30
             diagnostics = auto
             report_interval_minutes = 1
             stale_minutes = 15
@@ -35,6 +37,11 @@
 - `lang` unterstützt Deutsch und Englisch einschließlich Varianten wie `en_US`. Andere Sprachen fallen auf Deutsch zurück. Die WeeWX-Berichtsvorgaben gelten, wenn keine eigenen Werte gesetzt werden.
 - `unit_system`: `metricwx`, `metric` oder `us`. Die gezeigten `Groups` überschreiben gezielt die Geschwindigkeit und den Luftdruck. Entferne den `Units`-Block, um die Einheiten des Systems zu übernehmen. Für km/h: `group_speed = km_per_hour`.
 - `data_binding` wählt das WeeWX-Archiv. Es wird keine zweite Messdatenbank benötigt. Sonnenzeiten und Tagesgrenzen richten sich nach Stationskoordinaten und lokaler Zeitzone des WeeWX-Prozesses. Für manuelle Läufe dieselbe Zeitzone wie beim Dienst verwenden.
+
+## Web-App
+
+- `app_short_name` legt die vorgeschlagene Beschriftung unter dem Symbol fest. Leer erzeugt Wetterkiek sie aus `station_name`: „Wetterstation Musterort“ wird zu „WS Musterort“, „Gartenstation“ zu „WS Gartenstation“. Ein vorhandenes „WS“ bleibt einfach. Bei einem allgemeinen Titel wie „Wetterstation“ kommt der Standort bis zum ersten Komma hinzu. Der Seitentitel bleibt unabhängig davon.
+- `app_home_minutes` zählt ganze Minuten im Hintergrund. Ab diesem Wert öffnet die laufende Web-App bei der Rückkehr die Übersicht. Standard: `30`. Mit `0` bleibt die letzte Ansicht auch bei längeren Pausen erhalten, solange das Betriebssystem die App im Speicher hält.
 
 ## Berichtsintervall und Warnschwelle
 

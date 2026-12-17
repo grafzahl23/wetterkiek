@@ -2,6 +2,17 @@
 
 [Startseite](../README.md) · [Konfiguration](konfiguration.md) · [Installation](installation.md)
 
+## Web-App
+
+Öffne die Startseite der Station über HTTPS. Zum Starten und Aktualisieren braucht die Web-App eine Internetverbindung.
+
+- **iPhone und iPad:** In Safari „Teilen“ → „Zum Home-Bildschirm“ wählen. Falls angeboten, „Als Web-App öffnen“ einschalten. Beschriftung prüfen und auf „Hinzufügen“ tippen.
+- **Android:** Im Browsermenü „App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen und die Installation bestätigen. Je nach Gerät führt langes Drücken auf das Symbol direkt zu Übersicht, Verlauf, Vergleich oder Kalender.
+
+Zeigt das Gerät noch den alten Namen oder das alte Symbol, entferne den bisherigen Eintrag und füge ihn erneut hinzu.
+
+Beim Start über das Symbol öffnet sich die Übersicht. Kehrst du zur laufenden App zurück, prüft sie sofort auf neue Messungen. Nach weniger als 30 Minuten im Hintergrund bleibt die Ansicht erhalten, nach längerer Pause beginnt die Übersicht wieder ganz oben. Die [Wartezeit und den Kurznamen](konfiguration.md#web-app) kannst du ändern. Ein normaler Browser-Tab wechselt nach einer Pause nicht die Ansicht. Geteilte Links öffnen die verlinkte Auswahl.
+
 ## Übersicht
 
 Oben steht die **Zeit der letzten Archivmessung** in Stationszeit. Wird der Datenstand zu alt, wechselt die Markierung von Grün auf Orange und der Kopf nennt das Datum der letzten Messung. Ein Klick auf diesen Hinweis lädt die Seite neu. Wie schnell die Anzeige umschaltet, regelt die [Warnschwelle](konfiguration.md#berichtsintervall-und-warnschwelle).

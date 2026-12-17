@@ -32,6 +32,40 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()[:20]
 
 
+def app_names(name, place, short_name):
+    """Bei einem allgemeinen Stationstitel den ersten Ortsteil zur Unterscheidung nutzen."""
+    label = re.sub(r'^(?:Wetterstation|Weather station|WS)(?:\s+|$)', '', name, flags=re.I)
+    if not label:
+        label = place.split(',')[0].strip()
+        if label:
+            name = f'{name} {label}'
+    return name, short_name.strip() or (f'WS {label}' if label else name)
+
+
+def publish_app(publication, source, assets, data, short_name):
+    """Die App ist relativ zum Berichtsverzeichnis, unabhängig vom lokalen HTML_ROOT."""
+    name, short = app_names(data['name'], data['location'], short_name)
+    icons = source / 'icons'
+    for filename in ('favicon.ico', 'favicon.svg', 'apple-touch-icon.png'):
+        write(publication.root / filename, (icons / filename).read_bytes())
+    images = []
+    for filename, size, purpose in (('icon-192.png', 192, 'any'), ('icon-512.png', 512, 'any'),
+                                    ('maskable-512.png', 512, 'maskable')):
+        url = publication.store(filename, (icons / filename).read_bytes())
+        assets[filename] = url
+        images.append(dict(src=url, sizes=f'{size}x{size}', type='image/png', purpose=purpose))
+    # Ohne explizite id ist die aufgelöste Start-URL die stabile, pfadspezifische App-ID.
+    # Ein explizites id="./" würde dagegen für alle Unterpfade zur Domainwurzel auflösen.
+    manifest = dict(name=name, short_name=short, lang=data['lang'], categories=['weather'],
+                    description=data['text']['appDescription'].format(name=name),
+                    start_url='./', scope='./', display='standalone',
+                    background_color='#ffffff', theme_color='#ffffff', icons=images,
+                    shortcuts=[dict(name=label, url=f'./#v={i}')
+                               for i, label in enumerate(data['text']['views'][:4])])
+    write(publication.root / 'manifest.webmanifest', encode(manifest))
+    return short
+
+
 def rain_coverage(rows, start):
     """Nur die verstrichene Zeit des Archivtages zählt, einschließlich echter Nullwerte."""
     cursor = start
@@ -378,7 +412,11 @@ class WetterkiekGenerator(CheetahGenerator):
         cutoff = None
         if last:
             cutoff = day(last) if last == today['stop'] else day(today['start'])
-        data = dict(lang=lang, text=self.text, name=name, location=place,
+        try:
+            home_minutes = max(0, int(opts.get('app_home_minutes', 30)))
+        except (ValueError, TypeError):
+            home_minutes = 30
+        data = dict(lang=lang, text=self.text, name=name, location=place, appHomeMinutes=home_minutes,
                     start=day(first) if first else None, end=day(last) if last else None,
                     fields=fields, names=dict(zip(FIELDS, self.text['names'])),
                     units=model.labels, digits=model.digits, index=index_url,
@@ -391,11 +429,12 @@ class WetterkiekGenerator(CheetahGenerator):
         for k in ('rise', 'sunset'):
             if astro[k]:
                 astro[k+'Time'] = iso(astro[k])[11:16]
-        page = self.html(source, data, assets)
+        short = publish_app(publication, source, assets, data, opts.get('app_short_name', ''))
+        page = self.html(source, data, assets, short)
         publication.publish(page, index_url, assets.values())
         log.info('WetterkiekReport: %s bis %s', data['start'], data['end'])
 
-    def html(self, source, data, assets):
+    def html(self, source, data, assets, short):
         template = Template((source / 'index.html.tmpl').read_text(encoding='utf-8'))
         rows = data['rows']
         stamp = rows[-1]['time'] if rows else ''
@@ -420,7 +459,7 @@ class WetterkiekGenerator(CheetahGenerator):
             fallback.append(f'<div class="card">{escape(label)}<strong class="unit">{value} '
                             f'<small>{escape(data["units"][field])}</small></strong></div>')
         return template.substitute(
-            lang=data['lang'], title=escape(self.identity), name=escape(data['name']),
+            lang=data['lang'], title=escape(self.identity), name=escape(data['name']), short_name=escape(short),
             credit=escape(self.text['credit']), zone=escape(data['zone']),
             stamp=escape(self.text['stamp'] + ' ' + stamp[11:16]) if stamp else '–',
             time=escape(stamp.replace('T', ' ') or self.text['empty']),

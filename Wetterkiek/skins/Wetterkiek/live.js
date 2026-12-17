@@ -2,11 +2,11 @@
 
 // Erst wenn alle sichtbaren Stundenabschnitte zum HTML passen, wechseln wir
 // den Stand. Bei einer laufenden Übertragung bleibt die bisherige Ansicht da.
-let updating = false
+let updating
 async function refreshWeather() {
-  if (updating || document.hidden) return
   const id = sequence
-  updating = true
+  if (updating === id || document.hidden) return
+  updating = id
   let restoreScroll
   try {
     const response = await fetch(location.pathname + location.search, {
@@ -110,7 +110,7 @@ async function refreshWeather() {
     // Bei Netzausfall weiter den letzten gültigen Stand samt Alterswarnung zeigen.
     updateStamp()
   } finally {
-    updating = false
+    if (updating === id) updating = undefined
     restoreScroll?.()
   }
 }
@@ -142,17 +142,31 @@ function replaceCharts(root, display) {
 
 function startLiveUpdates() {
   if (!['http:', 'https:'].includes(location.protocol)) return
-  let timer
+  const homeAfter = station.appHomeMinutes * 60000
+  let timer, background
   function schedule() {
     clearInterval(timer)
     if (!document.hidden) timer = setInterval(refreshWeather, 60000)
   }
-  document.addEventListener('visibilitychange', () => {
+  document.addEventListener('visibilitychange', async () => {
     schedule()
-    if (!document.hidden) {
-      updateStamp()
-      refreshWeather()
+    if (document.hidden) {
+      // Im Hintergrund pausieren mobile Betriebssysteme den JavaScript-Timer.
+      if (homeAfter > 0 && (navigator.standalone || matchMedia('(display-mode: standalone)').matches))
+        background = { since: Date.now(), url: location.href }
+      return
     }
+    updateStamp()
+    const previous = background
+    background = null
+    // Ein neu geöffneter Direktlink oder Schnellzugriff hat Vorrang.
+    if (previous?.url === location.href && Date.now() - previous.since >= homeAfter) {
+      if (location.hash) history.replaceState(history.state, '', location.pathname + location.search)
+      main.replaceChildren()
+      window.scrollTo({ top: 0, behavior: 'instant' })
+      await openView()
+    }
+    refreshWeather()
   })
   window.addEventListener('online', refreshWeather)
   schedule()

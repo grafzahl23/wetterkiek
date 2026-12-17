@@ -1,5 +1,11 @@
 # Versionshinweise
 
+## 1.6.3 · 17. Dezember 2026
+
+- Browser und Home-Bildschirm zeigen das Wetterkiek-Logo auf Weiß. Jeder Bericht erhält ein eigenes Web-App-Manifest mit Stationsnamen, Kurzname, Sprache und Schnellzugriffen auf Übersicht, Verlauf, Vergleich und Kalender.
+- In der installierten Web-App öffnet sich nach mindestens 30 Minuten im Hintergrund die Übersicht. Bei kürzeren Pausen bleiben Ansicht, Zoom und Markierungen erhalten. Normale Browser-Tabs sind davon unabhängig.
+- `app_short_name` und `app_home_minutes` in `[[[Extras]]]` passen Kurzname und Wartezeit an. Bereits gespeicherte Symbole bei Bedarf entfernen und neu hinzufügen.
+
 ## 1.6.2 · 16. Dezember 2026
 
 - „Heute“ ist im Verlauf wieder die erste Auswahl. Von der Übersicht und über einen Direktlink ohne Datumsangaben öffnet sich der aktuelle Tag ab 00:00 Uhr Stationszeit. „24 Std.“ zeigt weiterhin die letzten 24 Stunden.

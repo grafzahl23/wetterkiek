@@ -10,6 +10,7 @@ from pathlib import Path
 import weecfg
 import weewx.manager
 from configobj import ConfigObj
+from PIL import Image
 from station import records
 
 
@@ -56,6 +57,22 @@ def test_install(tmp_path):
     assert data['lang'] == 'de' and data['name']=='Ä & </script><test>'
     assert data['location']=='Mein Ort' and not data['rows'] and not index['reports']
     assert '</script><test>' not in (output/'index.html').read_text()
+    manifest = output/'manifest.webmanifest'
+    app = json.loads(manifest.read_text())
+    assert app['name'] == data['name'] and app['short_name'] == 'WS ' + data['name']
+    assert app['lang'] == 'de' and data['appHomeMinutes'] == 30
+    with Image.open(output/'favicon.ico') as ico:
+        assert ico.ico.sizes() == {(16,16), (32,32), (48,48)}
+        for size in ico.ico.sizes():
+            assert ico.ico.getimage(size).convert('RGBA').getextrema()[3] == (255,255)
+    with Image.open(output/'apple-touch-icon.png') as icon:
+        assert icon.size == (180,180) and icon.getpixel((0,0)) == (255,255,255)
+    for image in app['icons']:
+        with Image.open(output/image['src']) as icon:
+            assert image['sizes'] == '%dx%d' % icon.size
+    app_files = [manifest, output/'favicon.ico', output/'favicon.svg', output/'apple-touch-icon.png']
+    app_files.extend(output/i['src'] for i in app['icons'])
+    written = {f:f.stat().st_mtime_ns for f in app_files}
     start = int(datetime(2024,12,30).timestamp())
     with database() as db:
         # Erstes Intervall endet exakt am Jahreswechsel.
@@ -73,6 +90,7 @@ def test_install(tmp_path):
     signature = json.loads(state.read_text())['signature']
     run('extension','install',package,'--yes')
     updated_data, unchanged = generate()
+    assert all(f.stat().st_mtime_ns == mtime for f, mtime in written.items())
     assert updated_data['name'] == data['name'] and unchanged == first
     assert updated_data['text']['reset'] == 'Zoom zurücksetzen'
     assert json.loads(state.read_text())['signature'] == signature
@@ -95,8 +113,11 @@ def test_install(tmp_path):
     _,fixed=generate()
     for key in ['2024','2024-12']:
         assert '39.5' in (output/fixed['reports'][key]['url']).read_text()
-    configure(lang='en',unit_system='us', Extras={'station_location':'A'*100})
+    configure(lang='en',unit_system='us', Extras={'station_location':'A'*100,
+              'app_short_name':'A & "B"', 'app_home_minutes':'12'})
     data,us = generate()
+    assert data['appHomeMinutes'] == 12 and json.loads(manifest.read_text())['short_name'] == 'A & "B"'
+    assert 'apple-mobile-web-app-title" content="A &amp; &quot;B&quot;"' in (output/'index.html').read_text()
     assert data['location']=='A'*100 and data['units']['outTemp']=='°F'
     assert '103.1' in (output/us['reports']['2024']['url']).read_text()
     state.unlink()

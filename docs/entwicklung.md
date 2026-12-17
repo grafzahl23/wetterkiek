@@ -47,11 +47,15 @@ weectl report run WetterkiekReport WetterkiekEN WetterkiekUS StandardReport --co
 
 Nach Änderungen an Skin oder Generator den Installations- und Berichtsaufruf wiederholen. Die Station verwendet Kopien der Quelldateien.
 
+## App-Symbole
+
+Die Vorlage liegt in `Wetterkiek/skins/Wetterkiek/icons/favicon.svg`. Nur bei Änderungen am Motiv mit CairoSVG und Pillow `python tools/icons.py` ausführen und die erzeugten Dateien mit einchecken. Die maskierbare Variante hat einen zusätzlichen weißen Rand. Für Paketbau und Berichtsgenerator ist kein SVG-Konverter nötig.
+
 ## Prüfungen und Paketbau
 
 ```sh
 python package.py
-WETTERKIEK_PACKAGE=Wetterkiek-1.6.2.zip python -m pytest -q tests
+WETTERKIEK_PACKAGE=Wetterkiek-1.6.3.zip python -m pytest -q tests
 python tests/verify.py
 node tests/statistics.cjs
 ```

@@ -64,6 +64,23 @@ async function check(browser, site) {
   page.on('request', (req) => urls.push(req.url()))
   await page.goto(`${origin}/${site}/`)
   await page.waitForSelector('.overview-charts .graph svg')
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Page.enable')
+  const app = await cdp.send('Page.getAppManifest')
+  assert.deepEqual(app.errors, [])
+  assert.deepEqual((await cdp.send('Page.getInstallabilityErrors')).installabilityErrors, [])
+  const manifest = JSON.parse(app.data)
+  assert.equal(manifest.lang, site === 'wetterkiek' ? 'de' : 'en')
+  assert.equal(manifest.short_name, 'WS Musterort')
+  assert.equal(manifest.display, 'standalone')
+  assert.equal(app.manifest.id, page.url())
+  assert.equal(app.manifest.scope, page.url())
+  assert.equal(app.manifest.startUrl, page.url())
+  assert.deepEqual(
+    app.manifest.shortcuts.map((shortcut) => shortcut.url),
+    [0, 1, 2, 3].map((v) => `${page.url()}#v=${v}`),
+  )
+  await cdp.detach()
   assert(!urls.some((url) => url.endsWith('.json')))
   assert(!urls.some((u) => u.includes('-diag.json')))
   await page.click('.diagnosis summary')

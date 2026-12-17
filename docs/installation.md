@@ -6,25 +6,28 @@
 
 1. Prüfe, dass WeeWX 5 läuft und Archivdaten schreibt. `weectl --version` muss zu der Installation gehören, die auch den Dienst ausführt. Bei einer virtuellen Umgebung diese zuerst aktivieren.
 2. Sichere `weewx.conf`. Verwende für `--config` immer den **absoluten** Pfad deiner Station.
-3. Lade aus dem [Release](https://github.com/grafzahl23/wetterkiek/releases/tag/v1.6.2) `Wetterkiek-1.6.2.zip` und `Wetterkiek-1.6.2.zip.sha256` in denselben Ordner. Prüfe dort die Datei:
+3. Lade aus dem [Release](https://github.com/grafzahl23/wetterkiek/releases/tag/v1.6.3) `Wetterkiek-1.6.3.zip` und `Wetterkiek-1.6.3.zip.sha256` in denselben Ordner. Prüfe dort die Datei:
 
 ```sh
-sha256sum -c Wetterkiek-1.6.2.zip.sha256
+sha256sum -c Wetterkiek-1.6.3.zip.sha256
 ```
 
-Unter macOS lautet der Befehl `shasum -a 256 -c Wetterkiek-1.6.2.zip.sha256`. Verwende das ZIP unverändert.
+Unter macOS lautet der Befehl `shasum -a 256 -c Wetterkiek-1.6.3.zip.sha256`. Verwende das ZIP unverändert.
 
 ## Ubuntu mit Systemdienst
 
 Beispiel für die Paketinstallation mit `/etc/weewx/weewx.conf`, `/usr/bin/weectl` und Benutzer und Gruppe `weewx`. Passe den Downloadpfad und bei Bedarf den Dienstnamen an.
 
 ```sh
-ZIP="$HOME/Downloads/Wetterkiek-1.6.2.zip"
+ZIP="$HOME/Downloads/Wetterkiek-1.6.3.zip"
 cd /etc/weewx
 CFG=/etc/weewx/weewx.conf
-sudo cp -a "$CFG" "$CFG.sicherung-$(date +%Y%m%d-%H%M%S)"
-sudo install -o weewx -g weewx -m 0640 "$ZIP" /etc/weewx/Wetterkiek-1.6.2.zip
-sudo -u weewx /usr/bin/weectl extension install /etc/weewx/Wetterkiek-1.6.2.zip --config="$CFG"
+BACKUP=$(sudo mktemp -d /var/backups/weewx-install.XXXXXXXX)
+sudo chgrp weewx "$BACKUP"
+sudo chmod 0750 "$BACKUP"
+sudo cp -a "$CFG" "$BACKUP/weewx.conf"
+sudo install -g weewx -m 0640 "$ZIP" "$BACKUP/Wetterkiek-1.6.3.zip"
+sudo -u weewx /usr/bin/weectl extension install "$BACKUP/Wetterkiek-1.6.3.zip" --config="$CFG"
 sudo -u weewx /usr/bin/weectl report run WetterkiekReport --config="$CFG"
 sudo systemctl restart weewx
 ```
@@ -46,6 +49,7 @@ Der Installer ergänzt `[StdReport]` um `[[WetterkiekReport]]`. In der Regel wir
 Übertrage nur das öffentliche Ausgabeverzeichnis, einschließlich Unterverzeichnissen. `weewx.conf`, Messdatenbank und `wetterkiek-work/` gehören nicht in den Webroot. Die veröffentlichten JSON-Dateien enthalten auch die historischen Einzelmessungen.
 
 - `data/` enthält nach Inhalt benannte Dateien. Diese können lange im Browser zwischengespeichert werden.
+- Für die [Web-App](bedienung.md#web-app) die Website über HTTPS bereitstellen. `manifest.webmanifest` mit dem Typ `application/manifest+json` ausliefern. Manifest, `favicon.svg`, `favicon.ico` und `apple-touch-icon.png` liegen neben `index.html` und sollten bei Änderungen neu abgerufen werden. Der öffentliche Verzeichnispfad bestimmt die App-Identität.
 - `live/` enthält die letzten Stunden unter stabilen Namen. `index.html` und `live/` sollten bei jedem Abruf revalidiert werden, z. B. mit `Cache-Control: no-cache`.
 - Lade nach Möglichkeit zuerst `data/` und `live/`, dann `index.html` hoch. Veraltete Dateien auch am Ziel entfernen, jedoch ausschließlich innerhalb des dafür vorgesehenen Verzeichnisses. Ein neuer HTML-Stand kann während eines Uploads bereits sichtbar sein, bevor der passende Stundenabschnitt angekommen ist. In diesem Fall „Erneut versuchen“ wählen.
 
