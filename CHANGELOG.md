@@ -1,5 +1,12 @@
 # Versionshinweise
 
+## 1.7.0 · 28. Dezember 2026
+
+- Das optionale [iPad-Dashboard](docs/ipad.md) zeigt aktuelle Messwerte sowie Temperatur, Taupunkt, Regensumme und Regenrate auf einer gemeinsamen Zeitachse für die letzten 24 Stunden.
+- Ein Tipp auf eine Messwertkarte öffnet das Detaildiagramm. Acht Zeiträume von einer Stunde bis zu 30 Tagen, Zoom, Verschieben und gemeinsame Markierungen erleichtern den Vergleich.
+- Das Dashboard aktualisiert sich automatisch. Bei Verbindungsproblemen bleibt der letzte Stand sichtbar und die Seite versucht den Abruf erneut.
+- `ipad_enabled = true` in `[[[Extras]]]` des Wetterkiek-Berichts aktiviert den Unterordner `ipad/`. Die Funktion ist standardmäßig ausgeschaltet. Bestehende Startseiten und Web-App-Verknüpfungen bleiben unverändert.
+
 ## 1.6.3 · 17. Dezember 2026
 
 - Browser und Home-Bildschirm zeigen das Wetterkiek-Logo auf Weiß. Jeder Bericht erhält ein eigenes Web-App-Manifest mit Stationsnamen, Kurzname, Sprache und Schnellzugriffen auf Übersicht, Verlauf, Vergleich und Kalender.

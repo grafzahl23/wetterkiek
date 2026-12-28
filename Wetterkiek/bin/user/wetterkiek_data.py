@@ -80,6 +80,11 @@ class Model:
 
 def summarize(rows):
     start, stop = archiveDaySpan(rows[0]['t'])
+    return summarize_span(rows, start, stop)
+
+
+def summarize_span(rows, start, stop):
+    """Intervallenden in (start, stop]; die Auswahl trifft der Aufrufer."""
     stats = {}
     cursor = start
     gap = False

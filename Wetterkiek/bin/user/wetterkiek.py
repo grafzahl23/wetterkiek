@@ -432,6 +432,15 @@ class WetterkiekGenerator(CheetahGenerator):
         short = publish_app(publication, source, assets, data, opts.get('app_short_name', ''))
         page = self.html(source, data, assets, short)
         publication.publish(page, index_url, assets.values())
+        enabled = str(opts.get('ipad_enabled', 'false')).strip().lower()
+        if enabled in ('true', 'yes', '1', 'on'):
+            try:
+                from .wetterkiek_ipad import publish
+                publish(publication, source / 'ipad', data, opts, interval * 60, raw, model)
+            except Exception:
+                log.exception('Wetterkiek: iPad-Ausgabe fehlgeschlagen, Hauptbericht veröffentlicht')
+        elif enabled not in ('false', 'no', '0', 'off'):
+            log.warning('Wetterkiek: ungültiges ipad_enabled, iPad-Ausgabe deaktiviert')
         log.info('WetterkiekReport: %s bis %s', data['start'], data['end'])
 
     def html(self, source, data, assets, short):

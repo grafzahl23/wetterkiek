@@ -7,6 +7,7 @@
 - `Wetterkiek/install.py` enthält Versionsnummer, Dateiliste und die Vorgaben für `WetterkiekReport`.
 - `Wetterkiek/bin/user/wetterkiek.py` erstellt die statische Ausgabe und nutzt den WeeWX-Cheetah-Generator für Klimaberichte. `wetterkiek_data.py` übernimmt Einheiten, Archivtage und Statistik, `wetterkiek_weather.py` Almanach, lokale Motive und den optionalen Modellabruf.
 - `Wetterkiek/skins/Wetterkiek/` enthält Vorlagen, Sprachen und Browsercode. `app.js` steuert die Ansichten, `data.js` die Statistik, `charts.js` die Diagramme, `live.js` die Aktualisierung und `links.js` die teilbare Auswahl. Der Generator fasst die Skripte in einer Datei zusammen.
+- Für das [iPad-Dashboard](ipad.md) erzeugt `wetterkiek_ipad.py` eigene Blöcke. Nach Änderungen in `ipad/data.js`, `ipad/chart.js` oder `ipad/app.js` vor dem Paketbau mit `npm run build:ipad --prefix tools` die mitgelieferte `ipad/bundle.js` neu erstellen. Das vorhandene esbuild wird nur auf dem Entwicklungsrechner benötigt.
 
 Die aktuelle Übersicht erscheint unabhängig von der Grafikbibliothek. Diagramme und Kalender verwenden ein lokal mitgeliefertes D3-Modul. Nur bei Änderungen an der Funktionsauswahl in `tools/d3.js` oder den Abhängigkeiten muss es neu gebaut werden:
 
@@ -55,12 +56,14 @@ Die Vorlage liegt in `Wetterkiek/skins/Wetterkiek/icons/favicon.svg`. Nur bei Ä
 
 ```sh
 python package.py
-WETTERKIEK_PACKAGE=Wetterkiek-1.6.3.zip python -m pytest -q tests
+WETTERKIEK_PACKAGE=Wetterkiek-1.7.0.zip python -m pytest -q tests
 python tests/verify.py
 node tests/statistics.cjs
 ```
 
 `package.py` liest die Installationsliste und erzeugt ZIP und Prüfsummendatei. Die Python-Tests installieren das angegebene Paket in einer weiteren temporären Station. Sie prüfen unter anderem leeres Archiv, Folgeintervalle, Jahreswechsel, Korrekturen und Deinstallation. Der Minutentest vergleicht Pfade und Änderungszeiten direkt im Ausgabeordner. `verify.py` gleicht 32 NOAA-Perioden in drei Varianten ab. `statistics.cjs` prüft die Berechnungen gegen echte Intervallzeilen der Teststation.
+
+`python tests/ipad-measure.py` erzeugt ein temporäres Minutenarchiv und prüft Datenvolumen, Stundenwechsel und Wiederanlauf des iPad-Dashboards mit Node.js. Die [Browserprüfung für das Dashboard](ipad.md#prüfweg) benötigt eine eigene Minuten-Testausgabe.
 
 ### Browserprüfung
 

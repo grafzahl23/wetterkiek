@@ -1,6 +1,7 @@
 {
   "private": true,
   "scripts": {
+    "build:ipad": "node ipad.cjs",
     "build": "esbuild d3.js --bundle --format=esm --minify --outfile=../Wetterkiek/skins/Wetterkiek/vendor/d3.min.js"
   },
   "devDependencies": {

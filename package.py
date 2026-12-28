@@ -1,13 +1,14 @@
 """Installierbares ZIP aus den im WeeWX-Installer benannten Dateien erzeugen."""
 from pathlib import Path
 from hashlib import sha256
+import os
 from runpy import run_path
 from zipfile import ZIP_DEFLATED, ZipFile
 
 root = Path(__file__).parent
 source = root / 'Wetterkiek'
 installer = run_path(str(source / 'install.py'))['loader']()
-filename = root / f"Wetterkiek-{installer['version']}.zip"
+filename = Path(os.environ.get('WETTERKIEK_DIST', root)) / f"Wetterkiek-{installer['version']}.zip"
 with ZipFile(filename, 'w', compression=ZIP_DEFLATED) as archive:
     for name in ['install.py', 'LICENSE.txt'] + [
             f for _, files in installer['files'] for f in files]:

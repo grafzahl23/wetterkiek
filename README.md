@@ -2,7 +2,7 @@
 
 **Ein deutsch- und englischsprachiger Skin für WeeWX 5.** Wetterkiek macht aus den Messungen einer Wetterstation eine statische Website. Vom aktuellen Wetter führt ein Klick zum Tagesverlauf, zum Jahreskalender oder zum Vergleich mit früheren Jahren.
 
-[Installationspaket herunterladen](https://github.com/grafzahl23/wetterkiek/releases/download/v1.6.3/Wetterkiek-1.6.3.zip) · [Alle Releases](https://github.com/grafzahl23/wetterkiek/releases) · [Installation](docs/installation.md) · [Konfiguration](docs/konfiguration.md) · [Bedienung](docs/bedienung.md)
+[Installationspaket herunterladen](https://github.com/grafzahl23/wetterkiek/releases/download/v1.7.0/Wetterkiek-1.7.0.zip) · [Alle Releases](https://github.com/grafzahl23/wetterkiek/releases) · [Installation](docs/installation.md) · [Konfiguration](docs/konfiguration.md) · [Bedienung](docs/bedienung.md)
 
 <a href="docs/bilder/uebersicht.png"><img alt="Helle Desktop-Übersicht mit Wetterbild, Almanach und vier Diagrammen" src="docs/bilder/uebersicht.png" width="65%"></a>
 <a href="docs/bilder/mobil.png"><img alt="Dunkle Mobilansicht der Teststation" src="docs/bilder/mobil.png" width="30%"></a>
@@ -10,6 +10,8 @@
 *Beispielstation mit synthetischen Messdaten. Die Darstellung folgt dem Hell- und Dunkelmodus des Geräts.*
 
 Auf dem Smartphone kannst du die Station als [Web-App zum Home-Bildschirm hinzufügen](docs/bedienung.md#web-app). Das Symbol zeigt Sonne und Wolke, darunter steht der Kurzname der Station.
+
+Für ein älteres iPad als festes Wetterdisplay gibt es das [iPad-Dashboard](docs/ipad.md). Es zeigt große Messwerte und den Verlauf der letzten 24 Stunden. Ein Tipp auf eine Karte öffnet die Details für bis zu 30 Tage. Mit `ipad_enabled = true` im Bericht aktivierst du die zusätzliche Seite unter `ipad/`. Die Startseite bleibt unverändert.
 
 ## Was kann ich mit Wetterkiek sehen?
 
@@ -27,13 +29,13 @@ Auf dem Smartphone kannst du die Station als [Web-App zum Home-Bildschirm hinzuf
 
 Du brauchst eine funktionierende **WeeWX-5-Station** mit Archiv, einen statischen Webserver und einen aktuellen Browser. Getestet mit WeeWX 5.6.0. Schriften, Grafiken und Diagrammbibliotheken liegen lokal. Node.js und ein zusätzlicher Anwendungsserver sind für den Betrieb nicht erforderlich.
 
-Sichere `weewx.conf`. Lade aus den [Release-Dateien](https://github.com/grafzahl23/wetterkiek/releases/latest) **`Wetterkiek-1.6.3.zip`** herunter. Das automatisch erzeugte GitHub-Quellarchiv „Source code“ ist kein WeeWX-Installationspaket.
+Sichere `weewx.conf`. Lade aus den [Release-Dateien](https://github.com/grafzahl23/wetterkiek/releases/latest) **`Wetterkiek-1.7.0.zip`** herunter. Das automatisch erzeugte GitHub-Quellarchiv „Source code“ ist kein WeeWX-Installationspaket.
 
 Führe die Befehle in der WeeWX-Umgebung mit Schreibrechten für die Station aus. Für Ubuntu mit Dienstbenutzer `weewx` gibt es eine [Schritt-für-Schritt-Anleitung](docs/installation.md#ubuntu-mit-systemdienst).
 
 ```sh
 CFG=/etc/weewx/weewx.conf
-weectl extension install Wetterkiek-1.6.3.zip --config="$CFG"
+weectl extension install Wetterkiek-1.7.0.zip --config="$CFG"
 weectl report run WetterkiekReport --config="$CFG"
 ```
 
@@ -46,6 +48,7 @@ Starte den WeeWX-Dienst neu. Öffne das Verzeichnis `wetterkiek/` unter der bish
 | [Installation und Betrieb](docs/installation.md) | Paket prüfen, installieren, parallel betreiben, veröffentlichen, aktualisieren und entfernen |
 | [Konfiguration](docs/konfiguration.md) | Stationsname, Sprache, Einheiten, Archiv, Diagnose, Aktualität und optionale Wetterbilder |
 | [Bedienung und Statistik](docs/bedienung.md) | Diagramme, Links, Archivmittel, Datenlücken, Stichtag, Kalender und Klimaberichte |
+| [iPad-Dashboard](docs/ipad.md) | Aktivierung, Home-Bildschirm, Zeiträume, Gesten und Aktualisierung |
 | [Entwicklung](docs/entwicklung.md) | Teststation, Datenformat, Browserprüfungen und Paketbau |
 | [Versionshinweise](CHANGELOG.md) | Änderungen je Ausgabe |
 

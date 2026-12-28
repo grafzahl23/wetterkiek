@@ -7,14 +7,16 @@ def loader():
     if int(weewx.__version__.split('.')[0]) < 5:
         raise weewx.UnsupportedFeature("Wetterkiek benötigt WeeWX 5")
     return ExtensionInstaller(
-        name='Wetterkiek', version='1.6.3', description='Wetterkiek – Wetter und Klima für WeeWX',
+        name='Wetterkiek', version='1.7.0', description='Wetterkiek – Wetter und Klima für WeeWX',
         author='grafzahl23', author_email='',
         config={'StdReport': {'WetterkiekReport': {
             'skin': 'Wetterkiek', 'enable': 'true', 'HTML_ROOT': 'wetterkiek',
             'report_timing': '* * * * *'}}},
         files=[
             ('bin/user', ['bin/user/' + f for f in (
-                'wetterkiek.py', 'wetterkiek_data.py', 'wetterkiek_weather.py')]),
+                'wetterkiek.py', 'wetterkiek_data.py', 'wetterkiek_weather.py', 'wetterkiek_ipad.py')]),
+            ('skins/Wetterkiek/ipad', ['skins/Wetterkiek/ipad/' + f for f in (
+                'index.html.tmpl', 'style.css', 'bundle.js', 'land.svg')]),
             ('skins/Wetterkiek', ['skins/Wetterkiek/' + f for f in (
                 'skin.conf', 'index.html.tmpl', 'manrope.woff2', 'OFL.txt', 'landscape.js',
                 'app.js', 'data.js', 'charts.js', 'links.js', 'live.js', 'icons.js', 'style.css')]),

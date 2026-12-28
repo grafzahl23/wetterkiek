@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="$lang">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="$short">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<title>$name · Wetterkiek</title>
+<link rel="stylesheet" href="$style">
+</head>
+<body>
+<header>
+  <button id="theme" type="button" aria-label="Hell / Dark">☾</button>
+  <svg width="37" height="37" viewBox="0 0 42 42" aria-hidden="true"><circle cx="15" cy="15" r="11" fill="#f3a43e"/><path d="M11 35a7 7 0 0 1 0-14 11 11 0 0 1 21-1 7.5 7.5 0 0 1 0 15z" fill="#fff" stroke="#007875" stroke-width="3.5"/></svg>
+  <div class="heading"><div class="headline">
+    <h1 id="name">$name</h1><span id="date"></span><strong id="clock">–</strong>
+  </div></div>
+</header>
+<main>
+  <div class="cards">
+    <div class="cell primary"><div class="temperature"><button class="card" data-field="outTemp">
+      <img src="$land" alt=""><span class="label"><svg viewBox="0 0 24 24"><path d="M9 13V5a3 3 0 0 1 6 0v8a5 5 0 1 1-6 0M12 9v9m-1 0h2"/></svg><span id="tempLabel"></span></span>
+      <span class="big"><b id="outTemp">–</b> <small id="tempUnit"></small></span>
+      <span class="bottom"><b id="extremes"></b><br><span id="dewLabel"></span> <b id="dewpoint">–</b></span>
+    </button>
+    <button class="humidity" data-field="outHumidity"><span id="humidityLabel"></span><b id="outHumidity">–</b></button>
+    </div></div>
+    <div class="cell"><button class="card" data-field="windSpeed">
+      <span class="label"><svg viewBox="0 0 24 24"><path d="M3 8h10a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-3-3M4 16h9a3 3 0 1 1-3 3"/></svg><span id="windLabel"></span></span>
+      <span class="big"><b id="windSpeed">–</b> <small id="windUnit"></small></span>
+      <span class="bottom"><b id="windDir">–</b><br><span id="gustLabel"></span> <b id="windGust">–</b></span>
+      <span id="compass">↑</span>
+    </button></div>
+    <div class="cell"><button class="card" data-field="rain">
+      <span class="label"><svg viewBox="0 0 24 24"><path d="M6 15a5 5 0 0 1 0-10 7 7 0 0 1 13 3 4 4 0 0 1 0 8M9 14l-2 6m6-4-2 6m6-8-2 6"/></svg><span id="rainLabel"></span></span>
+      <span class="big"><b id="rain">–</b> <small id="rainUnit"></small></span>
+      <span class="bottom"><span id="coverage"></span><br><span id="rateLabel"></span> <b id="rainRate">–</b></span>
+    </button></div>
+    <div class="cell air"><button class="card" data-field="barometer">
+      <span class="label"><svg viewBox="0 0 24 24"><path d="M4 19a10 10 0 1 1 16 0H4ZM12 14l4-6M6 11l1 1m5-6v1m6 5-1 1"/></svg><span id="pressureLabel"></span></span>
+      <span class="big"><b id="barometer">–</b> <small id="pressureUnit"></small></span>
+      <span class="bottom"><span id="trendLabel"></span> <b id="pressureTrend">–</b></span>
+    </button></div>
+  </div>
+  <div id="panel" class="panel overview">
+    <div class="tools">
+      <div class="actions">
+        <button id="prev">‹</button> <button id="next">›</button>
+        <button id="minus">−</button> <button id="plus">+</button>
+        <button id="reset">↺ Reset</button> <button id="live">● Live</button>
+      </div>
+      <select id="field" aria-label="Parameter"></select>
+      <span class="context"><span id="step"></span><span id="range"></span></span>
+    </div>
+    <div class="keys"><button id="back"></button><span id="window"></span><div id="legend"></div></div>
+    <div id="plot"><canvas id="chart" tabindex="0"></canvas><div id="rainKey"></div><div id="notice"></div></div>
+    <div id="detail" aria-live="polite"></div>
+    <div id="periods"></div>
+  </div>
+  <footer>
+    <button id="retry">…</button>
+    <span id="sensor"></span>
+    <button id="times" type="button" aria-pressed="false"><span id="age"></span>
+      <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v6m0-10v2" stroke="currentColor" stroke-width="2"/></svg>
+    </button>
+  </footer>
+</main>
+<script src="$script"></script>
+</body>
+</html>

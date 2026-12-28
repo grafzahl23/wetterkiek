@@ -37,7 +37,7 @@ def test_install(tmp_path):
 
     def configure(**values):
         cfg = ConfigObj(str(config), interpolation=False, encoding='utf-8')
-        cfg['StdReport']['WetterkiekReport'].update(values)
+        cfg['StdReport']['WetterkiekReport'].merge(values)
         cfg.write()
 
     def database():
@@ -54,6 +54,7 @@ def test_install(tmp_path):
     with database() as db:
         assert db.lastGoodStamp() is None
     data,index = generate()
+    assert not (output/'ipad').exists()
     assert data['lang'] == 'de' and data['name']=='Ä & </script><test>'
     assert data['location']=='Mein Ort' and not data['rows'] and not index['reports']
     assert '</script><test>' not in (output/'index.html').read_text()
@@ -94,9 +95,28 @@ def test_install(tmp_path):
     assert updated_data['name'] == data['name'] and unchanged == first
     assert updated_data['text']['reset'] == 'Zoom zurücksetzen'
     assert json.loads(state.read_text())['signature'] == signature
+    before = {p:p.read_bytes() for p in output.rglob('*') if p.is_file()}
+    configure(Extras={'ipad_enabled':'true', 'ipad_refresh_seconds':'10'})
+    assert generate() == (updated_data, unchanged)
+    assert all(p.read_bytes() == v for p,v in before.items())
+    tablet = output/'ipad'
+    assert '&lt;/script&gt;&lt;test&gt;' in (tablet/'index.html').read_text()
+    def status():
+        return json.loads((tablet/'v1/status.json').read_text())
+    assert status()['refresh'] == 1800
+    assert all(status()[k] == updated_data[k] for k in ('units','digits','fields','lang','name'))
+    assert status()['row'] == updated_data['rows'][0]
+    assert status()['rain'] == updated_data['today']['stats']['rain']['total']
+    first_status = status()
+    foreign = tablet/'not-owned.txt'
+    foreign.write_text('privat')
     with database() as db:
         db.addRecord(records(start+86400,start+2*86400+1200))
     data,updated = generate()
+    assert foreign.read_text() == 'privat' and status() == first_status
+    foreign.unlink()
+    assert generate()[0] == data
+    assert status()['row'] == data['rows'][0]
     assert data['end']=='2025-01-01'
     assert set(updated['reports'])=={'2023','2023-12','2024','2024-12','2025','2025-01'}
     for key in ['2024','2024-12']:
@@ -119,6 +139,8 @@ def test_install(tmp_path):
     assert data['appHomeMinutes'] == 12 and json.loads(manifest.read_text())['short_name'] == 'A & "B"'
     assert 'apple-mobile-web-app-title" content="A &amp; &quot;B&quot;"' in (output/'index.html').read_text()
     assert data['location']=='A'*100 and data['units']['outTemp']=='°F'
+    assert status()['lang']=='en' and status()['units']['outTemp']=='°F'
+    assert status()['row'] == data['rows'][0]
     assert '103.1' in (output/us['reports']['2024']['url']).read_text()
     state.unlink()
     assert generate()[1]==us

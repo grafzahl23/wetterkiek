@@ -23,6 +23,8 @@
             station_location =
             app_short_name =
             app_home_minutes = 30
+            ipad_enabled = false
+            ipad_refresh_seconds = 60
             diagnostics = auto
             report_interval_minutes = 1
             stale_minutes = 15
@@ -42,6 +44,11 @@
 
 - `app_short_name` legt die vorgeschlagene Beschriftung unter dem Symbol fest. Leer erzeugt Wetterkiek sie aus `station_name`: „Wetterstation Musterort“ wird zu „WS Musterort“, „Gartenstation“ zu „WS Gartenstation“. Ein vorhandenes „WS“ bleibt einfach. Bei einem allgemeinen Titel wie „Wetterstation“ kommt der Standort bis zum ersten Komma hinzu. Der Seitentitel bleibt unabhängig davon.
 - `app_home_minutes` zählt ganze Minuten im Hintergrund. Ab diesem Wert öffnet die laufende Web-App bei der Rückkehr die Übersicht. Standard: `30`. Mit `0` bleibt die letzte Ansicht auch bei längeren Pausen erhalten, solange das Betriebssystem die App im Speicher hält.
+
+## iPad-Dashboard
+
+- `ipad_enabled = true` erzeugt das [iPad-Dashboard](ipad.md) unter `ipad/` im Ausgabeordner des Berichts. Vorgabe: `false`. Beim Abschalten bleiben vorhandene Dateien erhalten.
+- `ipad_refresh_seconds` bestimmt den Mindestabstand der regulären Statusabrufe in Sekunden (1 bis 86400, Vorgabe `60`). Bei längeren Berichts- oder Archivintervallen wartet das Dashboard entsprechend länger.
 
 ## Berichtsintervall und Warnschwelle
 

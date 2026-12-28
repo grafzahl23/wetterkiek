@@ -1,0 +1,148 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f9;color:#122c41;font:16px/1.3 "Helvetica Neue",Arial,sans-serif;-webkit-text-size-adjust:100%}
+main,header{display:block;max-width:1280px;margin:auto;padding:0 16px}
+header{background:white;height:62px;line-height:61px;border-bottom:1px solid #dbe5ed}
+header svg{float:left;margin:12px 10px 0 0}
+.heading{overflow:hidden;height:100%}
+.headline{display:table;table-layout:fixed;width:100%;white-space:nowrap}
+h1,#date,#clock{display:table-cell;vertical-align:baseline}
+h1{font-size:25px;letter-spacing:-.7px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#date{width:110px;text-align:right}
+#clock{width:94px;text-align:right;font-size:29px}
+#theme{float:right;margin:8px 0 0 18px;color:#007875;background:#edf3f7}
+button,select{cursor:pointer;font:inherit;color:inherit;background:white;border-radius:10px;font-weight:bold;border:1px solid #cfdee7;min-width:46px;height:46px;padding:0 12px;vertical-align:middle}
+button:focus,select:focus,canvas:focus{outline:2px solid #dc8c26;outline-offset:-2px}
+button:disabled{opacity:.42;cursor:default}
+.cards{display:table;table-layout:fixed;width:100%;margin:12px 0}
+.cell{display:table-cell;width:23%;padding-left:12px}
+.primary{width:30%;padding:0}
+.air{width:24%}
+.panel,.card{border-radius:16px;border:1px solid #dbe5ed;background:white}
+.card{position:relative;width:100%;height:166px;display:block;text-align:left;overflow:hidden;white-space:nowrap;padding:0}
+.label,.bottom,.big,#compass{position:absolute;left:15px}
+.label{top:13px;font-size:17px}
+.label svg{height:23px;width:23px;vertical-align:middle;margin-right:8px;stroke:#007875;stroke-width:1.9;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.big{top:45px;font-size:44px;line-height:1.12;letter-spacing:-1.6px}
+.big small{font-size:20px;letter-spacing:-.4px}
+.bottom{bottom:12px;font-weight:normal;line-height:1.45}
+.bottom b{color:#122c41}
+.air .big{font-size:37px;top:51px}
+.air small{font-size:16px}
+.air .bottom{right:15px;border-top:1px solid #dbe5ed;padding-top:8px;line-height:30px}
+.air .bottom b{float:right;font-size:18px}
+#compass{left:auto;right:14px;bottom:15px;text-align:center;border-radius:50%;width:44px;line-height:44px;background:#edf3f7;color:#007875;font-size:29px}
+.temperature{position:relative}
+.primary .card{background:#0d4059;border:0}
+.primary .humidity{position:absolute;right:10px;bottom:9px;min-width:98px;height:56px;padding:0 10px;background:rgba(7,35,52,.85);color:white;border:1px solid rgba(255,255,255,.32);font-size:15px;font-weight:normal}
+.humidity b{display:block;font-size:22px;line-height:1.15}
+.primary img{position:absolute;top:0;left:0;width:100%;height:100%}
+.primary .big{top:40px;font-size:55px}
+.primary small{vertical-align:top;line-height:1.6;font-size:26px}
+.primary svg{stroke:#ffc870}
+#extremes{font-size:18px}
+.label,.bottom,#date,footer,#step{color:#496579}
+.panel{padding:10px 15px 12px}
+.tools{height:46px}
+select{background:#edf3f7;font-size:19px;width:30%;padding-left:10px}
+.context{display:inline-block;vertical-align:middle;padding-left:9px;font-size:15px}
+#range{display:block;font-size:14px}
+.actions{float:right;white-space:nowrap}
+.actions button,#theme{font-size:25px;line-height:1}
+#reset,#live{font-size:16px}
+#live.on{background:#e1f4f2;color:#006964;border-color:transparent}
+.keys{position:relative}
+#back{position:absolute;left:0;top:0;color:#006d68;height:44px;background:transparent;border:0}
+.night #back{color:#64dfcf}
+#window,#rainKey,.overview #back,.overview .tools,.overview #periods{display:none}
+.panel.overview{padding:3px 15px 4px}
+.overview #window{display:block;float:right;line-height:44px;color:#496579;margin-right:44px}
+.night #window{color:#b4c8d8}
+.overview #rainKey{display:block;position:absolute;left:36px}
+.overview #legend{text-align:left;padding-left:36px}
+#legend{text-align:center;white-space:nowrap;overflow:auto;height:44px}
+#legend button,#rainKey button{font-size:16px;background:transparent;height:44px;border:0;color:#006d68}
+#legend button:disabled{opacity:1}
+#legend .blue,#rainKey .blue{color:#2464ac}
+#legend button:before,#rainKey button:before{content:"";display:inline-block;width:29px;border-top:3px solid;margin:0 8px 4px 0}
+#legend .dashed:before{border-top-style:dashed}
+#legend .direction:before{display:none}
+#legend button[aria-pressed=false],#rainKey button[aria-pressed=false]{text-decoration:line-through;color:#496579}
+.night #legend button,.night #rainKey button{color:#64dfcf}
+.night #legend .blue,.night #rainKey .blue{color:#76b9ff}
+.night #legend button[aria-pressed=false]{color:#b4c8d8}
+#plot{position:relative}
+canvas{display:block;width:100%;height:100%;-webkit-user-select:none;-webkit-touch-callout:none}
+#notice{position:absolute;left:0;right:0;top:42%;text-align:center;pointer-events:none;background:#fff}
+#detail{font-size:16px;line-height:26px;height:26px;text-align:center;white-space:nowrap;overflow:auto;font-weight:bold;color:#006d68}
+#periods{background:#edf3f7;padding:4px;border-radius:12px;white-space:nowrap}
+#periods button{background:transparent;width:12.5%;min-width:44px;height:44px;border:0;font-size:17px;padding:0}
+#periods button.on{background:#006d68;color:white}
+footer{display:block;line-height:46px;text-align:right;font-size:15px}
+#retry,#times{background:transparent;border:none;padding:0 4px}
+#retry{float:left;color:#007057}
+#times{font-weight:normal;margin-left:12px;line-height:20px;max-width:100%;vertical-align:top}
+#times svg{vertical-align:middle;margin-left:4px}
+#times[aria-pressed=true]{color:#006d68}
+.night #times[aria-pressed=true]{color:#64dfcf}
+#retry.warn,#coverage{color:#a44100;font-weight:bold}
+.night{background:#0c1823;color:#f1f7fc}
+.night header,.night .panel,.night button,.night #notice{background:#152635;border-color:#31495b}
+.night .label,.night .bottom,.night #date,.night footer,.night #step{color:#b4c8d8}
+.night .bottom b{color:#f1f7fc}
+.night .card img{opacity:.55}
+.night .primary .card{background:#071d30}
+.night select,.night #theme,.night #periods,.night #compass{background:#203647;border-color:#31495b}
+.night #theme,.night #detail,.night #retry,.night #compass{color:#64dfcf}
+.night #retry.warn,.night #coverage{color:#ffbd62}
+.night .label svg{stroke:#64dfcf}
+.night #live.on,.night #periods button.on{background:#64dfcf;color:#0a2b31}
+.primary .card,.primary .label,.primary .bottom,.primary .bottom b{color:white}
+@media(max-height:670px){
+  header{height:54px;line-height:53px}
+  header svg{margin-top:8px}
+  #theme{margin-top:4px}
+  .cards{margin:9px 0}
+  .card{height:151px}
+  .label{top:10px}
+  .bottom{bottom:8px}
+  .primary .big{top:35px;font-size:52px}
+  .primary .humidity{bottom:6px}
+  .air .big{top:45px}
+}
+@media(max-width:940px){
+  .cards{display:block;font-size:0}
+  .cell{display:inline-block;width:50%;padding:3px;vertical-align:top;font-size:16px}
+  .card{height:151px}
+  .primary .big{font-size:51px;top:34px}
+  #date{font-size:14px}
+  .actions button{padding:0 7px}
+  select{font-size:16px;width:32%}
+  #legend button,#rainKey button,#detail{font-size:14px}
+  #legend button,#rainKey button{padding:0 7px}
+  #legend{padding-left:120px}
+  .overview #window{margin-right:8px;font-size:14px}
+  .context{font-size:13px;padding-left:4px}
+  #range{font-size:12px;max-width:125px}
+  footer{font-size:14px}
+  #times{margin-left:3px}
+}
+@media(max-width:700px){
+  main,header{padding:0 6px}
+  #date,header svg{display:none}
+  h1{font-size:19px}
+  #clock{font-size:22px;width:66px}
+  .cell{width:100%}
+  .panel{padding:6px}
+  .tools{height:auto}
+  .actions{float:none;overflow:auto;margin-bottom:6px}
+  select{width:58%;margin-bottom:5px}
+  #periods button{width:25%;font-size:14px}
+  #periods{white-space:normal}
+  #detail{white-space:normal;height:auto;min-height:26px;line-height:22px}
+  #legend,.overview #legend{text-align:left;padding-left:0}
+  #back,.overview #window{position:static;float:none}
+  .overview #rainKey{left:0;right:0;white-space:nowrap;overflow:auto}
+  footer{line-height:24px}
+  #sensor{display:inline-block}
+  #times{margin:0;height:auto;min-height:44px}
+}

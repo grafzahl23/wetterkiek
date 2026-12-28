@@ -2,6 +2,8 @@
 
 [Startseite](../README.md) · [Konfiguration](konfiguration.md) · [Installation](installation.md)
 
+Das optionale [iPad-Dashboard](ipad.md) öffnest du unter `ipad/` im jeweiligen Bericht. Tippe auf eine Messwertkarte, um vom 24-Stunden-Verlauf zu den Detaildiagrammen zu wechseln.
+
 ## Web-App
 
 Öffne die Startseite der Station über HTTPS. Zum Starten und Aktualisieren braucht die Web-App eine Internetverbindung.
