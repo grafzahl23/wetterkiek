@@ -53,6 +53,23 @@ benötigt eine Verbindung. Automatische Sperre und Ruhezustand steuert iOS.
 Der Start ohne Safari-Adressleiste wurde im lokalen Test auf einem iPad 2
 mit iOS 9.3.5 bestätigt.
 
+## Farbschema
+
+Oben rechts lässt sich das Farbschema wählen:
+
+- **Auto** schaltet bei Sonnenaufgang auf Hell und bei Sonnenuntergang auf
+  Dunkel. Maßgeblich sind der Standort und die Sonnenzeiten der Wetterstation.
+  Der Wechsel erfolgt bei sichtbarer Seite mit dem nächsten Uhrentakt
+  (alle 15 Sekunden) und nach dem Aufwecken. Die Auswahl im Diagramm bleibt erhalten.
+- **Hell** und **Dunkel** bleiben unabhängig vom Sonnenstand aktiv.
+
+Nach dem Update von 1.7.0 die Seite einmal neu laden. Sie startet mit **Auto**,
+auch wenn vorher manuell umgeschaltet wurde. Die neue Auswahl wird je Pfad
+gespeichert, sofern der Browser das erlaubt. Bei einem WLAN-Ausfall laufen
+die Wechsel mit den bereits geladenen Zeiten des aktuellen Stationstags weiter.
+Fehlen gültige Sonnenzeiten für heute, bleibt die aktuelle Darstellung erhalten.
+Ohne gespeicherten Stand startet die Seite dann hell.
+
 ## Bedienung
 
 Die **Übersicht** zeigt immer die letzten 24 Stunden bis zur jüngsten
@@ -75,7 +92,6 @@ der Messung genau drei Stunden zuvor. Der Pfeil folgt der angezeigten
 Differenz: ↗ gestiegen, ↘ gefallen, → gleich. Fehlt einer der beiden
 Druckwerte, erscheint ein Strich. Bei unvollständiger Regenmessung steht unter der bekannten
 Menge der abgedeckte Zeitanteil. Ein Strich bezeichnet fehlende Messwerte.
-Mit Sonne oder Mond zwischen heller und dunkler Anzeige wechseln.
 
 * Karte antippen oder im Auswahlfeld das Diagramm wechseln. Zeitraum,
   Zoom und Markierungszeit bleiben erhalten. Luftdruck und Luftfeuchte
@@ -140,7 +156,8 @@ Abruf. Weitere Versuche folgen nach 5, 10, 20, 40, 80, 160, dann jeweils
 300 Sekunden. Die Statusschaltfläche erlaubt einen sofortigen Versuch.
 Nach dem Entsperren kann Safari den Tab neu laden, falls iOS ihn beendet hat.
 
-`v1/status.json` enthält Schema `v`, Generation `gen`, letzte Zeile `row`
+`v1/status.json` enthält Schema `v`, Generation `gen`, Sonnenaufgang `rise`
+und Sonnenuntergang `sunset` (Unix-Sekunden oder `null`), letzte Zeile `row`
 mit Endzeit in Unix-Sekunden, Intervall und Messwerten, Feldliste,
 Bezeichnungen, Einheiten, Stellen, Tagesregen, Abdeckung, Tagesextreme,
 Druckänderung `pressureChange3h` in der Druckeinheit der Station,

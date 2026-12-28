@@ -7,7 +7,7 @@ const src = path.join(__dirname, '../Wetterkiek/skins/Wetterkiek/ipad')
 const root = process.argv[2] || '.station/public_html/wetterkiek/ipad'
 const original = JSON.parse(fs.readFileSync(path.join(root, 'v1/status.json')))
 const code = name => fs.readFileSync(path.join(src, name+'.js'),'utf8')
-function client(start=original.row.t) {
+function client(start=original.row.t, saved={}) {
   let time = start, pending, timeout, next, busy = 0, requests = 0
   const elements = {}
   function node(id) {
@@ -21,7 +21,8 @@ function client(start=original.row.t) {
     document: { body:{}, documentElement:{lang:'de'}, hidden:false, addEventListener(name,fn){this[name]=fn},
       querySelectorAll(){return []}, createElement(){return {setAttribute(){}}},getElementById:node },
     location:{pathname:'/ipad/'}, addEventListener(){}, requestAnimationFrame(){},
-    innerHeight:704,pageYOffset:0, setInterval(){},
+    localStorage:{getItem(){return JSON.stringify(saved)},setItem(key,data){Object.assign(saved,JSON.parse(data))}},
+    innerHeight:704,pageYOffset:0, setInterval(fn){app.tick=fn},
     setTimeout(fn,ms) {
       if (busy) timeout = fn
       else next = {fn,ms}
@@ -61,6 +62,59 @@ function client(start=original.row.t) {
     timeout(){time+=15;timeout()},
     count(){return requests}
   }
+}
+{
+  // Uhr des Berichts, unabhängig von Messzeit und Zeitzone des Browsers.
+  const day=original.days[29], rise=day+8*3600, sunset=day+17*3600
+  const sun={...original,rise,sunset}, saved={night:false}
+  const c=client(rise-15,saved), a=c.app, menu=c.node('theme')
+  const select=mode=>{menu.value=mode;menu.onchange()}
+  c.respond(sun)
+  assert.equal(menu.value,'auto')
+  assert.equal(a.night,true)
+  c.sleep(15)
+  a.tick()
+  assert.equal(a.night,false)
+  const bounds=[a.from,a.to]
+  a.marked=a.to
+  c.sleep(sunset-rise-15)
+  a.lastTick=sunset-15
+  a.tick()
+  assert.equal(a.night,false)
+  c.sleep(15)
+  a.tick()
+  assert.equal(a.night,true)
+  assert.equal(a.marked,a.to)
+  assert.deepEqual([a.from,a.to],bounds)
+  assert.equal(c.count(),1)
+  select('light')
+  a.footer()
+  assert.equal(a.night,false)
+  const restart=client(sunset,saved)
+  restart.respond(sun)
+  assert.equal(restart.app.night,false)
+  assert.equal(restart.node('theme').value,'light')
+  select('auto')
+  assert.equal(a.night,true)
+  assert.equal(saved.theme,'auto')
+  c.sleep(86400)
+  select('light')
+  select('auto')
+  assert.equal(a.night,false,'Gestern gilt nicht für heute')
+  a.wake()
+  c.respond({...sun,rise:rise+86400,sunset:sunset+86400})
+  assert.equal(a.night,true)
+  for (const bad of [null,undefined,'12:00',sunset]) {
+    const d=client(rise,{night:true})
+    d.respond({...sun,rise:bad})
+    assert.equal(d.app.errorText,'')
+    assert.equal(d.app.night,true)
+  }
+  const d=client(rise-60,{night:true})
+  d.respond(sun)
+  d.app.clockOffset=60
+  d.app.footer()
+  assert.equal(d.app.night,false)
 }
 if (process.argv[3]) {
   const history=JSON.parse(fs.readFileSync(process.argv[3]))

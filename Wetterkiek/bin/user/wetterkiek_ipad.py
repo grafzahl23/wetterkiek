@@ -278,8 +278,10 @@ def publish(pub, source, data, opts, report, raw, model):
     today = data['today']
     stats = today.get('stats', {})
     temp = stats.get('outTemp', {})
+    astro = data.get('astro', {})
     status = {k: data[k] for k in ('lang', 'name', 'location', 'fields', 'names', 'units', 'digits', 'stale')}
     status.update(v=1, groups=groups(data['fields'], 0), gen=gen, row=row, first=first, begin=begin, days=days, through=through,
+                  rise=astro.get('rise'), sunset=astro.get('sunset'),
                   offsets=offsets(days[0] - 86400, days[-1] + 86400),
                   interval=interval, report=report, refresh=max(refresh, interval, report),
                   live=('../' + data['parts'][-1]) if last and last > through else None,

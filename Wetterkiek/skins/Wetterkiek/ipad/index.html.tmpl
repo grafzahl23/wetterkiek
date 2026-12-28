@@ -12,7 +12,11 @@
 </head>
 <body>
 <header>
-  <button id="theme" type="button" aria-label="Hell / Dark">☾</button>
+  <select id="theme" aria-label="Farbschema / Theme">
+    <option value="auto">Auto</option>
+    <option value="light" id="lightMode">Hell</option>
+    <option value="dark" id="darkMode">Dunkel</option>
+  </select>
   <svg width="37" height="37" viewBox="0 0 42 42" aria-hidden="true"><circle cx="15" cy="15" r="11" fill="#f3a43e"/><path d="M11 35a7 7 0 0 1 0-14 11 11 0 0 1 21-1 7.5 7.5 0 0 1 0 15z" fill="#fff" stroke="#007875" stroke-width="3.5"/></svg>
   <div class="heading"><div class="headline">
     <h1 id="name">$name</h1><span id="date"></span><strong id="clock">–</strong>

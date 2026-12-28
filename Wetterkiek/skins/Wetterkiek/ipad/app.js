@@ -1,12 +1,14 @@
-var night = false, storeKey = 'wetterkiek.ipad:' + location.pathname, saved = {};
+var night = false, themeMode = 'auto', storeKey = 'wetterkiek.ipad:' + location.pathname, saved = {};
 var periodButtons = [], lastTick = stamp(), away = false;
 try {
     saved = JSON.parse(win.localStorage.getItem(storeKey)) || {};
+    // Vor 1.7.1 gab es nur den letzten Hell-/Dunkelstand, keine Moduswahl.
+    if (saved.theme === 'light' || saved.theme === 'dark') { themeMode = saved.theme; }
     night = saved.night === true;
     if (number(saved.period) && hours[saved.period] !== undefined && saved.chart) { period = saved.period; }
 } catch (ignoreRead) {}
 function save() {
-    try { win.localStorage.setItem(storeKey, JSON.stringify({night:night, period:period, chart:el('field').value})); }
+    try { win.localStorage.setItem(storeKey, JSON.stringify({theme:themeMode, night:night, period:period, chart:el('field').value})); }
     catch (ignoreWrite) {}
 }
 function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -71,6 +73,7 @@ function timeStatus(s, now, uncertain) {
 function footer() {
     var s = statusData, now = stamp(), msg = errorText || chartError, d;
     if (s) {
+        theme(now + clockOffset);
         d = local(now + clockOffset);
         text('date', shortDate(now + clockOffset) + lang('','/') + d.getUTCFullYear());
         text('clock', clock(now + clockOffset));
@@ -86,11 +89,22 @@ function footer() {
     el('retry').className = msg ? 'warn' : '';
     text('retry', msg ? '↻ '+msg : s ? lang('● Verbunden','● Connected') : '…');
 }
-function theme() {
-    doc.body.className = night ? 'night' : '';
-    text('theme', night ? '☀' : '☾');
-    el('theme').setAttribute('aria-label', night ? lang('Hell','Light') : lang('Dunkel','Dark'));
-    render();
+function stationDay(t) { return Math.floor((t+offsetAt(t))/86400); }
+function theme(now) {
+    var dark = themeMode === 'dark', s = statusData, day;
+    if (themeMode === 'auto') {
+        // Bei einer Netzpause nur Sonnenzeiten des aktuellen Stationstags verwenden.
+        if (!s || !number(s.rise) || !number(s.sunset) || s.rise === s.sunset) { return; }
+        day = stationDay(now);
+        if (stationDay(s.rise) !== day || stationDay(s.sunset) !== day) { return; }
+        dark = s.rise < s.sunset ? now < s.rise || now >= s.sunset :
+            now >= s.sunset && now < s.rise;
+    }
+    if (night !== dark) {
+        night = dark;
+        doc.body.className = night ? 'night' : '';
+        render();
+    }
 }
 function legend(group, target) {
     var box = el(target), s = statusData, list = groups[group];
@@ -326,7 +340,15 @@ Array.prototype.forEach.call(doc.querySelectorAll('[data-field]'),function (card
 });
 el('field').onchange = function () { pick(this.value); };
 el('back').onclick = function () { pick('overview'); };
-el('theme').onclick = function () { night = !night; theme(); save(); };
+text('lightMode',lang('Hell','Light'));
+text('darkMode',lang('Dunkel','Dark'));
+el('theme').setAttribute('aria-label',lang('Farbschema','Theme'));
+el('theme').value = themeMode;
+el('theme').onchange = function () {
+    themeMode = this.value;
+    theme(stamp()+clockOffset);
+    save();
+};
 el('retry').onclick = function () { due = true; pump(); };
 el('times').onclick = function () {
     var now = stamp();
@@ -363,6 +385,7 @@ setInterval(function () {
     else { footer(); }
     lastTick = t;
 },15000);
-theme();
+doc.body.className = night ? 'night' : '';
+theme(stamp()+clockOffset);
 resize();
 pump();

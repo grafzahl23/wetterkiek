@@ -104,6 +104,8 @@ def test_install(tmp_path):
     def status():
         return json.loads((tablet/'v1/status.json').read_text())
     assert status()['refresh'] == 1800
+    assert all(status()[k] == updated_data['astro'][k] for k in ('rise', 'sunset'))
+    assert status()['row']['t'] < status()['rise'] < status()['sunset']
     assert all(status()[k] == updated_data[k] for k in ('units','digits','fields','lang','name'))
     assert status()['row'] == updated_data['rows'][0]
     assert status()['rain'] == updated_data['today']['stats']['rain']['total']

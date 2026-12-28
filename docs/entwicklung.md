@@ -56,7 +56,7 @@ Die Vorlage liegt in `Wetterkiek/skins/Wetterkiek/icons/favicon.svg`. Nur bei Ä
 
 ```sh
 python package.py
-WETTERKIEK_PACKAGE=Wetterkiek-1.7.0.zip python -m pytest -q tests
+WETTERKIEK_PACKAGE=Wetterkiek-1.7.1.zip python -m pytest -q tests
 python tests/verify.py
 node tests/statistics.cjs
 ```

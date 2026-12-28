@@ -1,5 +1,10 @@
 # Versionshinweise
 
+## 1.7.1 · 28. Dezember 2026
+
+- Das [iPad-Dashboard](docs/ipad.md#farbschema) wechselt bei Sonnenaufgang auf Hell und bei Sonnenuntergang auf Dunkel. Maßgeblich sind die Zeiten der Wetterstation. Nach dem Update ist „Auto“ aktiv. Oben rechts lassen sich auch Hell und Dunkel dauerhaft wählen.
+- Nach dem Update die iPad-Seite einmal neu öffnen, damit sie das neue Skript lädt. Die vorhandene Konfiguration bleibt gültig.
+
 ## 1.7.0 · 28. Dezember 2026
 
 - Das optionale [iPad-Dashboard](docs/ipad.md) zeigt aktuelle Messwerte sowie Temperatur, Taupunkt, Regensumme und Regenrate auf einer gemeinsamen Zeitachse für die letzten 24 Stunden.

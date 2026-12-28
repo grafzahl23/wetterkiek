@@ -6,28 +6,28 @@
 
 1. Prüfe, dass WeeWX 5 läuft und Archivdaten schreibt. `weectl --version` muss zu der Installation gehören, die auch den Dienst ausführt. Bei einer virtuellen Umgebung diese zuerst aktivieren.
 2. Sichere `weewx.conf`. Verwende für `--config` immer den **absoluten** Pfad deiner Station.
-3. Lade aus dem [Release](https://github.com/grafzahl23/wetterkiek/releases/tag/v1.7.0) `Wetterkiek-1.7.0.zip` und `Wetterkiek-1.7.0.zip.sha256` in denselben Ordner. Prüfe dort die Datei:
+3. Lade aus dem [Release](https://github.com/grafzahl23/wetterkiek/releases/tag/v1.7.1) `Wetterkiek-1.7.1.zip` und `Wetterkiek-1.7.1.zip.sha256` in denselben Ordner. Prüfe dort die Datei:
 
 ```sh
-sha256sum -c Wetterkiek-1.7.0.zip.sha256
+sha256sum -c Wetterkiek-1.7.1.zip.sha256
 ```
 
-Unter macOS lautet der Befehl `shasum -a 256 -c Wetterkiek-1.7.0.zip.sha256`. Verwende das ZIP unverändert.
+Unter macOS lautet der Befehl `shasum -a 256 -c Wetterkiek-1.7.1.zip.sha256`. Verwende das ZIP unverändert.
 
 ## Ubuntu mit Systemdienst
 
 Beispiel für die Paketinstallation mit `/etc/weewx/weewx.conf`, `/usr/bin/weectl` und Benutzer und Gruppe `weewx`. Passe den Downloadpfad und bei Bedarf den Dienstnamen an.
 
 ```sh
-ZIP="$HOME/Downloads/Wetterkiek-1.7.0.zip"
+ZIP="$HOME/Downloads/Wetterkiek-1.7.1.zip"
 cd /etc/weewx
 CFG=/etc/weewx/weewx.conf
 BACKUP=$(sudo mktemp -d /var/backups/weewx-install.XXXXXXXX)
 sudo chgrp weewx "$BACKUP"
 sudo chmod 0750 "$BACKUP"
 sudo cp -a "$CFG" "$BACKUP/weewx.conf"
-sudo install -g weewx -m 0640 "$ZIP" "$BACKUP/Wetterkiek-1.7.0.zip"
-sudo -u weewx /usr/bin/weectl extension install "$BACKUP/Wetterkiek-1.7.0.zip" --config="$CFG"
+sudo install -g weewx -m 0640 "$ZIP" "$BACKUP/Wetterkiek-1.7.1.zip"
+sudo -u weewx /usr/bin/weectl extension install "$BACKUP/Wetterkiek-1.7.1.zip" --config="$CFG"
 sudo -u weewx /usr/bin/weectl report run WetterkiekReport --config="$CFG"
 sudo systemctl restart weewx
 ```

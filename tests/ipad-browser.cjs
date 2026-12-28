@@ -3,6 +3,42 @@ const { chromium, webkit } = require('playwright')
 const assert = require('node:assert/strict')
 const root = new URL(process.env.IPAD_URL || 'http://127.0.0.1:8767/ipad/')
 
+async function checkSun(browser, status) {
+  const page = await browser.newPage({viewport:{width:1024,height:704},timezoneId:'America/New_York'})
+  try {
+    // Die Testuhr wird für alle XHR-Antworten anstelle der HTTP-Serveruhr verwendet.
+    await page.addInitScript(() => {
+      const get = XMLHttpRequest.prototype.getResponseHeader
+      XMLHttpRequest.prototype.getResponseHeader = function (name) {
+        return name === 'Date' ? null : get.call(this,name)
+      }
+    })
+    const time = stamp => new Date(stamp*1000)
+    await page.clock.install({time:time(status.rise-60)})
+    await page.clock.pauseAt(time(status.rise-15))
+    await page.goto(root.href,{waitUntil:'networkidle'})
+    await page.clock.runFor(100)
+    const mode = () => page.inputValue('#theme')
+    const night = () => page.locator('body').evaluate(body=>body.classList.contains('night'))
+    assert.equal(await mode(),'auto')
+    assert.equal(await night(),true)
+    await page.mouse.click(400,400)
+    await page.clock.runFor(100)
+    const selected = await page.textContent('#detail')
+    assert.ok(selected)
+    await page.clock.runFor(14800)
+    assert.equal(await night(),false)
+    await page.clock.setSystemTime(time(status.sunset-15))
+    await page.clock.runFor(15000)
+    assert.equal(await night(),true)
+    assert.equal(await page.textContent('#detail'),selected)
+    await page.selectOption('#theme','light')
+    assert.equal(await night(),false)
+    await page.selectOption('#theme','auto')
+    assert.equal(await night(),true)
+  } finally { await page.close() }
+}
+
 async function check(engine) {
   const browser = await engine.launch()
   try {
@@ -96,6 +132,11 @@ async function check(engine) {
     assert.doesNotMatch(await text('age'),/\d:\d/)
     assert.equal(requests.length,reqCount)
     assert.equal(await text('notice'), '')
+    assert.equal(await page.inputValue('#theme'),'auto')
+    assert.ok(status.rise && status.sunset)
+    await page.selectOption('#theme','light')
+    await idle()
+    assert.equal(await page.locator('body').getAttribute('class'),'')
     for (const [width, height] of [[1024,640],[768,960],[1024,768],[1024,748],[1024,704]]) {
       await page.setViewportSize({ width, height })
       await page.waitForFunction(() => document.body.scrollHeight <= innerHeight && document.body.scrollWidth <= innerWidth)
@@ -117,7 +158,7 @@ async function check(engine) {
       }))
     }
     if (process.env.VISUAL) await page.screenshot({path: `${process.env.VISUAL}/${engine.name()}-hell.png`})
-    await page.tap('#theme')
+    await page.selectOption('#theme','dark')
     await idle()
     assert.equal(await page.locator('body').getAttribute('class'), 'night')
     if (process.env.VISUAL) await page.screenshot({path: `${process.env.VISUAL}/${engine.name()}-dunkel.png`})
@@ -307,6 +348,7 @@ async function check(engine) {
     await idle()
     assert.equal(await page.locator('#periods .on').textContent(),'24 h')
     assert.equal(await page.locator('body').getAttribute('class'),'night')
+    assert.equal(await page.inputValue('#theme'),'dark')
     await page.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new Error('gesperrt')}}))
     await page.reload()
     await idle()
@@ -315,11 +357,13 @@ async function check(engine) {
     await page.tap('[data-field="outTemp"]')
     await idle()
     assert.equal(await page.locator('#periods .on').textContent(),'Heute')
-    await page.tap('#theme')
+    assert.equal(await page.inputValue('#theme'),'auto')
+    await page.selectOption('#theme','dark')
     await idle()
     assert.equal(await page.locator('body').getAttribute('class'),'night')
     assert.deepEqual(errors,[])
-    console.log(engine.name(), 'OK · Aufrufe/Bytes Übersicht', start, '30 Tage Temperatur', long, 'Wind',wind)
+    await checkSun(browser,status)
+    console.log(engine.name(), 'Sonnenwechsel OK · Aufrufe/Bytes Übersicht', start, '30 Tage Temperatur', long, 'Wind',wind)
   } finally { await browser.close() }
 }
 Promise.all([chromium,webkit].map(check)).catch(e => { console.error(e); process.exitCode = 1 })
