@@ -44,7 +44,7 @@ function details(g) {
 function draw() {
     scheduled = false;
     var home = field === 'overview', bottom = canvas.height-30, split = Math.round((bottom-64)*.69)+12;
-    var picked = marked === null ? null : points[nearest(marked)], any = false;
+    var picked = marked === null ? null : points[nearest(marked)], any = false, midnights;
     controls();
     text('detail', '');
     if (!ctx) { text('notice', lang('Canvas nicht verfügbar', 'Canvas unavailable')); return; }
@@ -54,8 +54,10 @@ function draw() {
     right = canvas.width - (home ? 50 : field === 'rain' ? 70 : field === 'windSpeed' && !muted.windDir ? 32 : 24);
     if (statusData && statusData.row && to > from) {
         if (home) {
-            any = drawGroup('outTemp',12,split,false,picked);
-            any = drawGroup('rain',split+52,bottom,true,picked) || any;
+            // Ein 24-Stunden-Fenster kann bei Zeitumstellung auch zwei oder keine Tagesgrenzen enthalten.
+            midnights = statusData.days.filter(function (t) { return t >= from && t <= to; });
+            any = drawGroup('outTemp',12,split,false,picked,midnights);
+            any = drawGroup('rain',split+52,bottom,true,picked,midnights) || any;
         } else {
             any = drawGroup(field,12,bottom,true,picked);
         }
@@ -63,7 +65,7 @@ function draw() {
     text('notice', chartError || (any ? '' : drawing ? lang('Laden …','Loading …') : lang('Keine Messdaten','No data')));
     if (any && marked !== null) { text('detail',details(picked)); }
 }
-function drawGroup(group, top, bottom, showTime, picked) {
+function drawGroup(group, top, bottom, showTime, picked, midnights) {
     var s = statusData, list = groups[group], home = field === 'overview';
     var sea = night ? '#64dfcf' : '#007875', ink = night ? '#b4c8d8' : '#496579';
     var blue = night ? '#76b9ff' : '#2464ac', grid = night ? '#31495b' : '#dbe5ed';
@@ -108,6 +110,10 @@ function drawGroup(group, top, bottom, showTime, picked) {
         ctx.beginPath(); ctx.fillStyle = color;
         ctx.arc(a,b,r,0,Math.PI*2); ctx.fill();
     }
+    if (home && midnights.length) {
+        ctx.fillStyle = night ? '#203547' : '#eff4f8';
+        ctx.fillRect(left,top,x(midnights[midnights.length-1])-left,bottom-top);
+    }
     ctx.font = '14px Helvetica, Arial, sans-serif';
     for (i=0; i<=ticks && i<10; i++) {
         var val = min + gap*i;
@@ -126,16 +132,45 @@ function drawGroup(group, top, bottom, showTime, picked) {
     // Glatte lokale Teilstriche; Randzeiten sind immer exakt ablesbar.
     var span = to-from, spacing = span>86400 && span<=172800 ? 118 : 76;
     var steps = [60,120,300,600,900,1800,3600,7200,10800,14400,21600,43200,86400,172800,432000,604800];
-    var stride = steps[0], k = 0, offset = offsetAt(from), t = from;
+    var stride = steps[0], k = 0, offset = offsetAt(from), t = from, near, edge;
+    function nearMidnight(mid) { return Math.abs(x(t)-x(mid)) < 64; }
     while (stride*(right-left)/span < spacing && k+1 < steps.length) { stride = steps[++k]; }
     while (t <= to) {
-        line(x(t),top,x(t),bottom,grid,1);
-        ctx.textAlign = t === to ? 'right' : t === from ? 'left' : 'center';
-        if (showTime) { ctx.fillText(span > 172800 ? shortDate(t) : span > 86400 ? dateTime(t,false) : clock(t),x(t),bottom+22); }
+        near = home && midnights.some(nearMidnight);
+        edge = t === from || t === to;
+        if (!near || (edge && midnights.indexOf(t) < 0)) {
+            line(x(t),top,x(t),bottom,grid,1);
+            // Bei engem Abstand zu 00:00 die Randzeit außen an die Achse setzen.
+            ctx.textAlign = t === to ? 'right' : t === from ? 'left' : 'center';
+            if (near) { ctx.textAlign = t === from ? 'right' : 'left'; }
+            if (showTime) {
+                ctx.fillText(span > 172800 ? shortDate(t) : span > 86400 ? dateTime(t,false) : clock(t),
+                    x(t)+(near ? (t === from ? -6 : 6) : 0),bottom+22);
+            }
+        }
         if (t === to) { break; }
         t = (Math.floor((t+offset)/stride)+1)*stride-offset;
         if (x(t)-left < spacing) { t += stride; }
         if (right-x(t) < spacing) { t = to; }
+    }
+    if (home && midnights.length) {
+        ctx.save();
+        ctx.strokeStyle = night ? '#668398' : '#93abbd';
+        ctx.lineWidth = 1.5;
+        ctx.fillStyle = night ? '#f1f7fc' : '#122c41';
+        ctx.font = 'bold 16px Helvetica, Arial, sans-serif';
+        ctx.textAlign = 'center';
+        midnights.forEach(function (mid) {
+            var pos = x(mid), row;
+            ctx.beginPath();
+            for (row=top; row<bottom; row+=9) {
+                ctx.moveTo(pos,row);
+                ctx.lineTo(pos,Math.min(row+5,bottom));
+            }
+            ctx.stroke();
+            if (showTime) { ctx.fillText(clock(mid),clamp(pos,left+23,right-23),bottom+22); }
+        });
+        ctx.restore();
     }
     if (!any) {
         if (points.length) {

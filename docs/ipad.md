@@ -75,6 +75,9 @@ Ohne gespeicherten Stand startet die Seite dann hell.
 Die **Übersicht** zeigt immer die letzten 24 Stunden bis zur jüngsten
 Messung. Oben verlaufen Temperatur und Taupunkt, darunter auf derselben
 Zeitachse die blaue Regensumme (links) und die türkise Regenrate (rechts).
+In beiden Diagrammen ist der Vortag leicht schattiert. Eine feine
+gestrichelte Linie und die fett gedruckte **00:00** markieren Mitternacht
+in der Zeitzone der Wetterstation.
 Die Treppe zählt ab dem linken Rand. Die Karte „Regen heute“ zählt ab
 Stationsmitternacht. Bei Ausfällen zeigt die Kurve nur bekannte Mengen.
 Ein Tipp in einen der Bereiche markiert beide und zeigt alle vier Werte.

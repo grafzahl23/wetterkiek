@@ -1,5 +1,10 @@
 # Versionshinweise
 
+## 1.7.2 · 29. Dezember 2026
+
+- In beiden Diagrammen der iPad-Übersicht ist der Vortag leicht schattiert. Eine feine gestrichelte Linie und die fett gedruckte Uhrzeit **00:00** markieren den Tageswechsel an der Wetterstation.
+- Nach dem Update die iPad-Seite einmal neu laden. Die bestehende Konfiguration bleibt gültig.
+
 ## 1.7.1 · 28. Dezember 2026
 
 - Das [iPad-Dashboard](docs/ipad.md#farbschema) wechselt bei Sonnenaufgang auf Hell und bei Sonnenuntergang auf Dunkel. Maßgeblich sind die Zeiten der Wetterstation. Nach dem Update ist „Auto“ aktiv. Oben rechts lassen sich auch Hell und Dunkel dauerhaft wählen.

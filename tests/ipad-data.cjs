@@ -515,7 +515,7 @@ for (const seconds of [60,300,1200]) {
   assert.equal(a.points.length,0)
 }
 {
-  const c=client(), a=c.app, segments=[], rotations=[]
+  const c=client(), a=c.app, segments=[], rotations=[], labels=[], shades=[]
   const all=structuredClone(original)
   for (const f of ['UV','radiation']) if (!all.fields.includes(f)) {
     all.fields.push(f)
@@ -524,7 +524,10 @@ for (const seconds of [60,300,1200]) {
   c.respond(all)
   let start
   a.ctx = {
-    clearRect(){segments.length=0;rotations.length=0}, fillText(){},save(){},restore(){},clip(){},rect(){},
+    clearRect(){segments.length=rotations.length=labels.length=shades.length=0},
+    fillRect(x,y,w,h){shades.push({x,y,w,h,color:this.fillStyle})},
+    fillText(text,x){if (/^\d\d:\d\d$/.test(text)) labels.push({text,x,align:this.textAlign,bold:this.font.startsWith('bold')})},
+    save(){},restore(){},clip(){},rect(){},
     beginPath(){},fill(){},stroke(){},arc(){},translate(){},rotate(angle){rotations.push(angle)},
     moveTo(x,y){start=[x,y]},lineTo(x,y){segments.push([...start,x,y]);start=[x,y]}
   }
@@ -563,6 +566,59 @@ for (const seconds of [60,300,1200]) {
   assert.match(plot('outTemp',[[60,60,0],[120,60,10],[180,60,5],[240,60,10],[300,60,5]],300),/Ø 6,0 °C.*Taupunkt Ø –$/)
   assert.equal(a.points[0].outTemp.lo,0)
   assert.equal(a.points[0].outTemp.hi,10)
+  // Stationszeit, auch wenn die Mitternacht kein regulärer Teilstrich ist.
+  const mid=Date.parse('2026-03-29T00:00:00+01:00')/1000
+  const overview=(end,expected)=>{
+    a.from=end-86400
+    a.to=end
+    a.draw()
+    assert.deepEqual(labels.filter(l=>l.bold).map(l=>l.text),expected.map(()=>'00:00'))
+    assert.equal(shades.length,expected.length?2:0)
+    const x=t=>a.left+(t-a.from)/86400*(a.right-a.left)
+    for (const rect of shades) {
+      assert.equal(rect.x,a.left)
+      assert.equal(rect.w,x(expected.at(-1))-a.left)
+      assert.equal(rect.color,a.night?'#203547':'#eff4f8')
+      for (const t of expected) {
+        const dashes=segments.filter(([u,y,v,z])=>u===x(t)&&v===u&&y>=rect.y&&z<=rect.y+rect.h&&z-y===5)
+        assert.ok(dashes.length>=2)
+        assert.equal(dashes[1][1]-dashes[0][1],9)
+      }
+    }
+    labels.sort((l,r)=>l.x-r.x)
+    assert.equal(labels[0].text,a.clock(a.from))
+    assert.equal(labels.at(-1).text,a.clock(a.to))
+    let right=0
+    for (const l of labels) {
+      const width=l.bold?42:36
+      const left=l.x-(l.align==='left'?0:l.align==='right'?width:width/2)
+      assert.ok(left>=right && left+width<=a.canvas.width)
+      right=left+width
+    }
+  }
+  a.field='overview'
+  a.marked=null
+  a.points=[]
+  a.statusData.days=[mid-86400,mid,mid+23*3600]
+  a.statusData.offsets=[[mid-86400,3600],[mid+7200,7200]]
+  for (const night of [true,false]) {
+    a.night=night
+    overview(mid-60,[mid-86400])
+    overview(mid,[mid-86400,mid])
+    overview(mid+60,[mid])
+    overview(mid+16*3600,[mid])
+    overview(mid+23*3600+60,[mid,mid+23*3600])
+  }
+  a.statusData.days=[mid,mid+25*3600]
+  a.statusData.offsets=[[mid,3600],[mid+3*3600,0]]
+  overview(mid+24*3600+60,[])
+  a.field='outTemp'
+  a.from=mid-3600
+  a.to=mid+3600
+  a.points=[{t:mid,outTemp:{value:1,lo:1,hi:1}}]
+  a.draw()
+  assert.equal(shades.length,0)
+  assert.ok(labels.every(l=>!l.bold))
   a.ctx=null
   a.draw()
   assert.match(c.node('notice').textContent,/Canvas/)
